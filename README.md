@@ -1,63 +1,31 @@
 # Hackura
 
-Hackura is an experimental full-screen Android Auto receiver for certain Honda and Acura widescreen head units. **Hackura Installer 0.3.0** adds a native desktop wizard for Windows, Linux and NixOS. You can verify the bundled diagnostic APK on your computer before connecting a car.
+[Wiki and downloads](https://github.com/jefflikesbagels/hackura-docs) · [Vehicle compatibility](https://github.com/jefflikesbagels/hackura-docs/blob/main/docs/compatibility.md) · [ADB connection help](https://github.com/jefflikesbagels/hackura-docs/blob/main/docs/adb-troubleshooting.md) · [Releases](https://github.com/jefflikesbagels/RDX-ReverseEngineering-public/releases)
 
-[User guide](https://github.com/jefflikesbagels/hackura-docs) · [Installer](installer/README.md) · [Developer quick start](START-HERE.md) · [Compatibility](docs/COMPATIBILITY.md) · [Changelog](CHANGELOG.md)
+Hackura is an experimental Android Auto receiver for select Acura widescreen head units. On the original test cars, factory Android Auto occupied a small window in the center of the display. The project explores how to use the full screen while retaining the factory touchpad, physical controls and access to the original interface.
 
-> **What comes with the installer?** Head Unit Diagnostics tests display, input and audio on the head unit. It cannot project Android Auto. To use Hackura itself, supply a trusted signed receiver APK or a separately prepared, authorized project. This fork excludes proprietary libraries, vehicle-specific inputs and signing keys.
+The receiver runs as a separate Android app. Earlier builds demonstrated wired and wireless projection and an optional cursor that follows your finger on the touchpad. Occasional wireless freezes remain under investigation.
 
-## Try the desktop wizard
+## Which vehicles have been tested?
 
-Check [GitHub Releases](https://github.com/jefflikesbagels/RDX-ReverseEngineering-public/releases) for available builds. Compare the download with the matching entry in that release's `SHA256SUMS`. If a package is unavailable, see [building the desktop wizard](installer/README.md#build-the-desktop-wizard).
-
-| Platform | Desktop package | What you need |
-| --- | --- | --- |
-| [Windows x64](installer/README.md#windows-x64) | `Hackura-Setup.exe` | Microsoft Edge WebView2 Runtime |
-| [Linux x86-64](installer/README.md#linux-x86-64) | `Hackura.AppImage` | GTK 3 and WebKitGTK 4.1 |
-| [NixOS x86-64](installer/README.md#nixos) | `hackura-nixos-source.tar.gz` or `hackura-nixos-x86_64.nar.zst` | Nix source build or prebuilt closure |
-
-1. Open **Hackura Installer** and leave the phone and vehicle disconnected.
-2. Select **Try Diagnostics**. The wizard verifies the bundled APK on your computer without installing anything on the head unit.
-3. For a vehicle session, read the [illustrated walkthrough](https://github.com/jefflikesbagels/hackura-docs/blob/main/docs/install.md) and choose **Get started**. Use **Manage** for existing installations.
-
-Prefer a terminal? The [separate CLI](installer/README.md#terminal-reference) shares the same Go engine. With Go 1.22 or later, run the following from the repository root to verify the public APK. The CLI also retains the [classic browser interface](installer/README.md#classic-browser-interface).
-
-```text
-cd installer
-go run . verify --target diagnostic
-```
-
-## What the receiver does
-
-The original project reported these features on test vehicles.
-
-| Feature | Behavior |
+| Evidence | Vehicles |
 | --- | --- |
-| Widescreen projection | Android Auto fills the display using a separate overlay. |
-| Wired and wireless sessions | The head unit handles phone projection and reconnection. |
-| Touchpad and buttons | A cursor follows finger position. The receiver supports button mapping and day/night changes. |
-| Factory controls | The original tests exercised calls, the reverse camera, audio controls and navigation prompts alongside projection. |
+| Owners reported working receiver builds | 2019 and 2021 Acura RDX |
+| Candidates awaiting confirmation | 2020 Acura RDX and 2021–2023 Acura TLX |
+| Outside the original scope | Refreshed 2022+ RDX and newer MDX systems |
 
-The receiver runs alongside the factory software. Vehicle speed, gear and built-in microphone modes remain subject to the head unit's permissions. See [compatibility findings](docs/COMPATIBILITY.md) for limitations and [the development log](docs/DEVELOPMENT-LOG.md) for prior experiments, unresolved wireless freezes and test history.
+Both tested cars used a Gen1 D-generation touchpad unit with software `D.1.6.4`, Android 5.1.1 and a 1920 × 720 display. **Model year alone cannot confirm compatibility.** These results came from private receiver builds. The Go installer still needs physical vehicle testing.
 
-## Which cars were tested?
+## What can I download?
 
-The upstream receiver was tested on a **2019 and a 2021 Acura RDX**. The 2020 RDX and 2021–2023 TLX were identified as candidates. Model year alone cannot establish compatibility. Refreshed 2022+ RDX and MDX models are outside the original target.
+The [v0.3.0 prerelease](https://github.com/jefflikesbagels/RDX-ReverseEngineering-public/releases/tag/v0.3.0) includes a desktop wizard for Windows, Linux and NixOS, a separate CLI and **Head Unit Diagnostics** for display, input and sound checks. Start with [the wiki](https://github.com/jefflikesbagels/hackura-docs#download-hackura-desktop) for downloads, checksums and illustrated setup. **Try Diagnostics** verifies the bundled test app on your computer with the car disconnected.
 
-The Go installer still needs physical vehicle validation. It checks the reference hardware and software profile before any package change. Work only on an authorized, parked vehicle. Stop if the profile differs. Installation does not configure special Android permissions, restore prior system settings or clear manufacturer warnings. Read the [installation and removal instructions](installer/README.md#use-the-desktop-wizard) before changing a device.
+**The public download does not include a working Android Auto receiver.** Projection requires a trusted signed receiver APK or a separately prepared, authorized project. The repository excludes proprietary libraries, vehicle-specific inputs and signing keys.
 
-## Repository guide
+Work only on an authorized, parked vehicle with stable power. Stop on a profile mismatch. Follow the [installation guide](https://github.com/jefflikesbagels/hackura-docs/blob/main/docs/install.md) to restore phone mode when you finish.
 
-| Location | Purpose |
-| --- | --- |
-| [`installer/desktop/`](installer/desktop/) | Wails v2 native desktop wizard and bundled diagnostic preparation |
-| [`installer/`](installer/) | Go engine, CLI, browser interface, Java builds and [release workflow](installer/RELEASING.md) |
-| [`receiver/`](receiver/) | Public receiver Java sources, manifest and resources |
-| [`tests/`](tests/) | Portable Java regression suites and public file inventory tool |
-| [`diagnostic-app/`](diagnostic-app/) | Separate Java test app and validation notes |
-| [`downloads/`](downloads/) | Public diagnostic APK and build report |
-| [`docs/`](docs/) | [Porting](docs/PORTING.md), compatibility, development history and [archived research](docs/ARCHIVE.md) |
+## Development
 
-The [original research snapshot](https://github.com/jefflikesbagels/RDX-ReverseEngineering-public/tree/research-pre-phase-3) preserves the complete tree before the reorganization. Keep used tester kits, personal keys, Android build outputs and raw vehicle logs outside public commits.
+The [contributor guide](https://github.com/jefflikesbagels/hackura-docs/blob/main/docs/contributing.md) covers the public Java receiver sources, Go installer, Wails desktop builds and offline tests. See the [development log](https://github.com/jefflikesbagels/hackura-docs/blob/main/docs/development-log.md) and [research archive](https://github.com/jefflikesbagels/hackura-docs/blob/main/docs/archive.md) for earlier results and the original source tree.
 
 Based on [bustinjon/RDX-ReverseEngineering-public](https://github.com/bustinjon/RDX-ReverseEngineering-public). Independent research, unaffiliated with Honda, Acura or Google.

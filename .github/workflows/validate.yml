@@ -170,7 +170,7 @@ jobs:
           For the desktop wizard download the separate desktop package. No working receiver is included.
 
           [Command reference](https://github.com/jefflikesbagels/hackura-docs/blob/main/docs/cli.md)
-          · [Project and safety notes](https://github.com/jefflikesbagels/RDX-ReverseEngineering-public/blob/main/installer/README.md)
+          · [Project and safety notes](https://github.com/jefflikesbagels/hackura-docs/blob/main/docs/installer-reference.md)
           EOF
       - name: Package and smoke-test the AppImage and Linux CLI
         if: needs.version.outputs.package == 'true' && runner.os == 'Linux'
@@ -348,7 +348,7 @@ jobs:
           test "$(gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_REF_NAME" --jq .sha)" = "$TESTED_COMMIT"
           sha256sum --strict -c SHA256SUMS
           release_flags=(--generate-notes)
-          notes="Desktop and CLI installers for x86-64. Includes public diagnostics. The private Hackura receiver is excluded. See [installation instructions](https://github.com/$GITHUB_REPOSITORY/blob/$GITHUB_REF_NAME/installer/README.md)."
+          notes="Desktop and CLI installers for x86-64. Includes public diagnostics. The private Hackura receiver is excluded. See [installation instructions](https://github.com/jefflikesbagels/hackura-docs/blob/main/docs/install.md)."
           if [[ "$GITHUB_REF_NAME" == v0.3.0 ]]; then
             release_flags=(--prerelease --latest=false)
             notes=$(cat <<'NOTES'

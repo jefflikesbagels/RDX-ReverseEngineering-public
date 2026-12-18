@@ -2,12 +2,12 @@
   "snapshotDate": "2026-12-18",
   "privateHistoryIncluded": false,
   "sanitized": true,
-  "note": "Public Go installer, receiver sources, diagnostics, host tests and documentation. The research-pre-phase-3 tag preserves the earlier tree. Private inputs and local build outputs are excluded.",
+  "note": "Public Go installer, receiver sources, diagnostics, host tests and README. Guides and research notes are in jefflikesbagels/hackura-docs. The research-pre-phase-3 tag preserves the earlier tree. Private inputs and local build outputs are excluded.",
   "files": [
     {
       "path": ".github/workflows/validate.yml",
-      "bytes": 17420,
-      "sha256": "855fd7e06b3ebd6b8ff1da2efd6ade17705a95bd8343a412c80410d5962a8075"
+      "bytes": 17405,
+      "sha256": "43b1a92675cd8368026e8055bfc3150e3749a1c6d7ca85f509ea164860d2d267"
     },
     {
       "path": ".gitignore",
@@ -15,19 +15,9 @@
       "sha256": "53c66372fe96175a0caea3a53adc777d39f3c545e7398e18e5f39081acefe804"
     },
     {
-      "path": "CHANGELOG.md",
-      "bytes": 2822,
-      "sha256": "75f33f4f2c8f5d13b67eb70d429d8a080bb1d6f40c95951bf925612abf52327a"
-    },
-    {
       "path": "README.md",
-      "bytes": 5231,
-      "sha256": "6496f7bac180bddfdad6290388387cfb7dc18af3e395c92e25fdfde0570d5360"
-    },
-    {
-      "path": "START-HERE.md",
-      "bytes": 5794,
-      "sha256": "1bf61d96f17aa472dbdc3766b70aa217d468ce75b8f109c40c4cddb0f3483669"
+      "bytes": 3187,
+      "sha256": "928acff9d6abb8bd50e4069a40ea39c1a407922975100fe32b26741a350e3c70"
     },
     {
       "path": "diagnostic-app/AndroidManifest.xml",
@@ -40,39 +30,9 @@
       "sha256": "4b51e5e63b614e6092e5cd446c452796eddbd219d5c0670820b1b7a0a34b65a6"
     },
     {
-      "path": "diagnostic-app/README.md",
-      "bytes": 4844,
-      "sha256": "f0b98c8a731e8c1c0783c40bc1dded6889f517b87beba7cb6aabd5ed55cef939"
-    },
-    {
-      "path": "diagnostic-app/VALIDATION.md",
-      "bytes": 3716,
-      "sha256": "25a9964b419291f043b85302da00918151f07d9a567425bcb38b84f02f88dc8a"
-    },
-    {
       "path": "diagnostic-app/source/org/rdxresearch/diagnostics/DiagnosticActivity.java",
       "bytes": 8794,
       "sha256": "0d4fb154857d02ae1ab24e23cea9220d0ba1af3df1132a6ebb11ccfc54b199bb"
-    },
-    {
-      "path": "docs/ARCHIVE.md",
-      "bytes": 3013,
-      "sha256": "7e95bc51777eb12f5b3b491002eb7ce5e656329ab7f2fe40da51f1314ce67e50"
-    },
-    {
-      "path": "docs/COMPATIBILITY.md",
-      "bytes": 12399,
-      "sha256": "5a67ec7a335aa15af327d75d0bec60a961c1f31b6891633add3ab98f7c519e8c"
-    },
-    {
-      "path": "docs/DEVELOPMENT-LOG.md",
-      "bytes": 21924,
-      "sha256": "8ac4734a5272cd6425f361a4e4f9e4ddc5c93d0ef3a82ba506a0f4aaaf54d0b3"
-    },
-    {
-      "path": "docs/PORTING.md",
-      "bytes": 2808,
-      "sha256": "cb7194055d0fd507fbd909466e561c66fa060ffad287b6cc86062a19422cfd30"
     },
     {
       "path": "downloads/headunit-diagnostics-0.1.0-build.json",
@@ -83,16 +43,6 @@
       "path": "downloads/headunit-diagnostics-0.1.0.apk",
       "bytes": 16731,
       "sha256": "6727ea2dbbd93f19e477dc9467573adfce50a9081c1b889be771c31e03718473"
-    },
-    {
-      "path": "installer/README.md",
-      "bytes": 19453,
-      "sha256": "1f38bc090b8d93eccd3eddcfec39a4c47b540b3c434b64895926d740111e0037"
-    },
-    {
-      "path": "installer/RELEASING.md",
-      "bytes": 9990,
-      "sha256": "f846eeed53b7f9be620830fdcbb56ff7faeac9264ea7a16228d4300ea1f9e49b"
     },
     {
       "path": "installer/default.nix",
@@ -325,11 +275,6 @@
       "sha256": "a9ab7cb4802253b5c5cbbf0cca664a6ac5e5c9d2a3c8efe775b7bf24600d1717"
     },
     {
-      "path": "installer/packaging/README.md",
-      "bytes": 3989,
-      "sha256": "0fe16514dbad3eb3ea23ca9ff0d05217b2ffcffe4ec90721c16e3cfdbc27d466"
-    },
-    {
       "path": "installer/packaging/appimage.sh",
       "bytes": 2646,
       "sha256": "5083f3f7b9af24ff657947581aed607a6238a0587fd9b3e599d0e27ee44352ba"
@@ -348,11 +293,6 @@
       "path": "installer/shell.nix",
       "bytes": 977,
       "sha256": "25f3c72018ce2399f81c3cfd4742fcd0381fcaaa21acd50b756f92dc3e096130"
-    },
-    {
-      "path": "receiver/README.md",
-      "bytes": 1109,
-      "sha256": "917c61c8048de2ecb4bf53ecfb9520faa2bfe43f70a96b0c3e2ebab0584ec179"
     },
     {
       "path": "receiver/src/com/google/android/projection/common/BufferPool.java",
@@ -563,11 +503,6 @@
       "path": "tests/NavigationProfileTest.java",
       "bytes": 3574,
       "sha256": "7c9ceef99d376d2f876333b18e611f064382c382460bfca627b11d837651ede3"
-    },
-    {
-      "path": "tests/README.md",
-      "bytes": 3095,
-      "sha256": "383c25702e47177586fca24518477ca61ae6e84ee42191751eef5c6fdde0e38d"
     },
     {
       "path": "tests/VideoGeometryTest.java",
