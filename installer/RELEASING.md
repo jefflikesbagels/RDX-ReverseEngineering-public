@@ -2,7 +2,7 @@
 
 # Release Hackura Installer
 
-**Pushing a matching version tag publishes a GitHub Release.** To rehearse the complete build, select **Actions → Validate Hackura → Run workflow** and choose the candidate branch. A manual run never publishes, even if its ref is a tag.
+**Pushing a matching version tag publishes a GitHub Release.** The workflow marks `v0.3.0` as a prerelease and excludes it from Latest. Other matching versions keep the standard release behavior. To rehearse the complete build, select **Actions → Validate Hackura → Run workflow** and choose the candidate branch. A manual run never publishes, even if its ref is a tag.
 
 Run the commands below from the repository root. The examples use installer version `0.3.0`. Use a clean checkout of the public fork. Keep private projects, receiver APKs, signing keys, vehicle data and logs outside it. Releases include **Head Unit Diagnostics**. A working Hackura receiver requires separately prepared inputs.
 

@@ -6,8 +6,8 @@
   "files": [
     {
       "path": ".github/workflows/validate.yml",
-      "bytes": 15789,
-      "sha256": "d8fd307b681f0522b4d992b320c9fd86b2e01784c270942c09c7857f37fc2ac5"
+      "bytes": 17420,
+      "sha256": "855fd7e06b3ebd6b8ff1da2efd6ade17705a95bd8343a412c80410d5962a8075"
     },
     {
       "path": ".gitignore",
@@ -16,8 +16,8 @@
     },
     {
       "path": "CHANGELOG.md",
-      "bytes": 2789,
-      "sha256": "1232e6ed64e91dbd0d2af4958322d0f5cc7aa8c235cc2cfad1f79cd101497db5"
+      "bytes": 2822,
+      "sha256": "75f33f4f2c8f5d13b67eb70d429d8a080bb1d6f40c95951bf925612abf52327a"
     },
     {
       "path": "README.md",
@@ -91,8 +91,8 @@
     },
     {
       "path": "installer/RELEASING.md",
-      "bytes": 9857,
-      "sha256": "ea9cfdb1688fb76aae013fd70caa1c8e218860bef7fa8ff873fe738eb76f8b19"
+      "bytes": 9990,
+      "sha256": "f846eeed53b7f9be620830fdcbb56ff7faeac9264ea7a16228d4300ea1f9e49b"
     },
     {
       "path": "installer/default.nix",
