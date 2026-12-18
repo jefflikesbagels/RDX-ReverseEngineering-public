@@ -24,6 +24,18 @@ The [v0.3.0 prerelease](https://github.com/jefflikesbagels/RDX-ReverseEngineerin
 
 Work only on an authorized, parked vehicle with stable power. Stop on a profile mismatch. Follow the [installation guide](https://github.com/jefflikesbagels/hackura-docs/blob/main/docs/install.md) to restore phone mode when you finish.
 
+## A confession from the developers
+
+We’re not professional software developers. We’re car enthusiasts who **shamelessly abused AI** to help reverse-engineer the head unit. We couldn’t have pulled this off without it. AI deserves a lot of the credit. The bugs are on us.
+
+## Dear automakers, we paid for the whole screen
+
+[Owners of 2019 and 2021 Acura RDX models](https://github.com/jefflikesbagels/hackura-docs/blob/main/docs/compatibility.md#vehicles-and-head-units) got full-screen Android Auto working on their factory head units. The original team even got [wireless projection working without a dongle](https://github.com/jefflikesbagels/hackura-docs/blob/main/docs/receiver-research.md#wireless-android-auto).
+
+**Shame on any automaker that deliberately drops software support to push owners into buying a new car.** When a feature works on hardware we already own but only shows up in the next model year’s sales brochure, that looks like planned obsolescence to us.
+
+We know a factory update takes testing. We also think making Android Auto fill the screen should take relatively little effort for a team with the original source code and factory tools. Ship the update to compatible cars. If there’s a technical reason you can’t, tell owners what it is.
+
 ## Development
 
 The [contributor guide](https://github.com/jefflikesbagels/hackura-docs/blob/main/docs/contributing.md) covers the public Java receiver sources, Go installer, Wails desktop builds and offline tests. See the [development log](https://github.com/jefflikesbagels/hackura-docs/blob/main/docs/development-log.md) and [research archive](https://github.com/jefflikesbagels/hackura-docs/blob/main/docs/archive.md) for earlier results and the original source tree.
