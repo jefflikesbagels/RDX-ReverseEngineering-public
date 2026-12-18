@@ -134,6 +134,9 @@ func selfTest() error {
 		return err
 	}
 	defer s.cleanup()
+	if p := s.Settings().Project; !p.Source || p.Ready {
+		return fmt.Errorf("public receiver starter check failed")
+	}
 	result := s.Run(app.Request{Action: "verify", Target: "diagnostic"})
 	if result.Error != "" || result.Result.APK == nil {
 		return fmt.Errorf("desktop verification failed: %s", result.Error)

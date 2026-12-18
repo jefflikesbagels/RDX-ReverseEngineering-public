@@ -13,7 +13,7 @@ output=$2
 version=${3#v}
 here=$(cd -- "$(dirname -- "$0")" && pwd)
 if [[ ! $version =~ ^[0-9]+\.[0-9]+\.[0-9]+$ || ! -f $binary || -d $output || $binary -ef $output ]]; then
-    echo 'Expected a desktop executable, a different output file and a version like 0.4.1.' >&2
+    echo 'Expected a desktop executable, a different output file and a version like 0.5.0.' >&2
     exit 2
 fi
 if [[ $(file -b -- "$binary") != 'ELF 64-bit'*'x86-64'* ]]; then

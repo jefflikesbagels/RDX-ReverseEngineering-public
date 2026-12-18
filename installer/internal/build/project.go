@@ -17,9 +17,16 @@ import (
 	"time"
 )
 
+// Signing identifies an existing private key for one receiver build.
+// The caller owns the keystore and its lifetime.
+type Signing struct {
+	KeyPath, Alias, Password string `json:"-"`
+}
+
 type Config struct {
 	Root, JavaHome, SDK string
 	Diagnostic          bool
+	Signing             *Signing `json:"-"` // nil retains the CLI's environment-based signing
 }
 
 type project struct {
@@ -28,6 +35,7 @@ type project struct {
 	sources, libraries                                     []string
 	diagnostic                                             bool
 	key, alias, passwordEnv                                string
+	signing                                                *Signing
 	createKey                                              bool
 }
 
@@ -51,6 +59,9 @@ func (c Config) prepare(ctx context.Context) (*project, error) {
 	if err := ctx.Err(); err != nil {
 		return nil, err
 	}
+	if c.Signing != nil && c.Diagnostic {
+		return nil, errors.New("managed signing is only available for the Hackura receiver")
+	}
 	if c.Root == "" || c.JavaHome == "" || c.SDK == "" {
 		return nil, errors.New("select a project and set JAVA_HOME and ANDROID_HOME (or ANDROID_SDK_ROOT)")
 	}
@@ -62,7 +73,7 @@ func (c Config) prepare(ctx context.Context) (*project, error) {
 		*path = abs
 	}
 	p := &project{
-		root: c.Root, diagnostic: c.Diagnostic,
+		root: c.Root, diagnostic: c.Diagnostic, signing: c.Signing,
 		java:     filepath.Join(c.JavaHome, "bin"),
 		tools:    filepath.Join(c.SDK, "build-tools", "32.0.0"),
 		platform: filepath.Join(c.SDK, "platforms", "android-33", "android.jar"),
@@ -102,16 +113,18 @@ func (c Config) prepare(ctx context.Context) (*project, error) {
 		p.name = "com.rdx.fullscreen.usbhelper"
 		p.manifest = filepath.Join(p.source, "usb-helper", "AndroidManifest.xml")
 		p.artifact = "hackura.apk"
-		p.passwordEnv, p.alias = "HACKURA_SIGNING_PASSWORD", "hackura-owner"
-		p.key = filepath.Join(c.Root, "owner-key", "owner-signing.p12")
-		if key := os.Getenv("HACKURA_KEYSTORE"); key != "" {
-			p.key, err = filepath.Abs(key)
-			if err != nil {
-				return nil, err
+		if p.signing == nil {
+			p.passwordEnv, p.alias = "HACKURA_SIGNING_PASSWORD", "hackura-owner"
+			p.key = filepath.Join(c.Root, "owner-key", "owner-signing.p12")
+			if key := os.Getenv("HACKURA_KEYSTORE"); key != "" {
+				p.key, err = filepath.Abs(key)
+				if err != nil {
+					return nil, err
+				}
 			}
-		}
-		if alias := os.Getenv("HACKURA_KEY_ALIAS"); alias != "" {
-			p.alias = alias
+			if alias := os.Getenv("HACKURA_KEY_ALIAS"); alias != "" {
+				p.alias = alias
+			}
 		}
 		if err := p.ownerFiles(); err != nil {
 			return nil, err
@@ -221,6 +234,18 @@ func (p *project) ownerFiles() error {
 }
 
 func (p *project) checkSigning() error {
+	if s := p.signing; s != nil {
+		if !filepath.IsAbs(s.KeyPath) || strings.TrimSpace(s.Alias) == "" || s.Password == "" ||
+			strings.ContainsAny(s.Alias, "\x00\r\n") || strings.ContainsAny(s.Password, "\x00\r\n") {
+			return errors.New("an existing signing key, alias and password are required")
+		}
+		info, err := os.Lstat(s.KeyPath)
+		if err != nil || !info.Mode().IsRegular() || info.Size() == 0 {
+			return errors.New("managed signing key is missing or invalid, restore the original key")
+		}
+		p.key, p.alias = s.KeyPath, s.Alias
+		return nil // No environment fallback or replacement key generation.
+	}
 	info, err := os.Lstat(p.key)
 	switch {
 	case err == nil:

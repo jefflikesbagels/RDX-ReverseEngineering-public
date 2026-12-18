@@ -273,7 +273,7 @@ jobs:
         run: |
           mkdir dist
           git archive --format=tar.gz --prefix=hackura/ -o dist/hackura-nixos-source.tar.gz HEAD -- \
-            README.md installer diagnostic-app downloads/headunit-diagnostics-0.1.0.apk \
+            README.md PUBLIC-MANIFEST.json receiver installer diagnostic-app downloads/headunit-diagnostics-0.1.0.apk \
             downloads/headunit-diagnostics-0.1.0-build.json
           tar -xzf dist/hackura-nixos-source.tar.gz -C "$RUNNER_TEMP"
           out=$(nix-build "$RUNNER_TEMP/hackura/installer/desktop.nix" --no-out-link)
@@ -360,10 +360,12 @@ jobs:
           sha256sum --strict -c SHA256SUMS
           release_flags=(--generate-notes)
           notes="Desktop and CLI installers for x86-64. Includes public diagnostics. The private Hackura receiver is excluded. See [installation instructions](https://github.com/jefflikesbagels/hackura-docs/blob/main/docs/install.md)."
-          if [[ "$GITHUB_REF_NAME" == v0.4.1 ]]; then
+          if [[ "$GITHUB_REF_NAME" == v0.5.0 ]]; then
             release_flags=(--prerelease --latest=false)
             notes=$(cat <<'NOTES'
-          **Build Hackura from source in the desktop wizard.** On the Application screen choose **Hackura → Choose folder**, select your prepared project and click **Build from source**. The wizard signs and verifies the new receiver before enabling **Review install**. It no longer accepts a prebuilt receiver APK. Read the [signing instructions](https://github.com/jefflikesbagels/hackura-docs/blob/main/docs/install.md) before starting.
+          **Build Hackura in the wizard.** The wizard prepares a local copy of the public starter source. Import a trusted receiver project or the matching authorized assets and native libraries with **Import ZIP**. These private inputs are missing from the public repo and both original tester ZIPs. Select **Build Hackura** to build, sign and verify locally. You still review and approve installation separately.
+
+          **Keep your signing key.** First-time installs use a new key protected by your computer or a local passphrase. Choose **Back up key** and keep the encrypted file and its passphrase safe. For an update, use **Advanced** to import your original signing key or restore a backup before building. See the [desktop guide](https://github.com/jefflikesbagels/hackura-docs/blob/main/docs/install.md).
 
           **Portable Windows app.** Download `Hackura.exe` and double-click it. There is no Hackura setup program. If Windows needs WebView2, Hackura asks first, verifies Microsoft’s signature and installs the runtime for you.
 

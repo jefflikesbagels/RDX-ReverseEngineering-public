@@ -3,6 +3,8 @@ package build
 import (
 	"archive/zip"
 	"context"
+	"encoding/json"
+	"io"
 	"os"
 	"path/filepath"
 	"strings"
@@ -99,6 +101,76 @@ func TestSigningEnvironment(t *testing.T) {
 		if strings.Contains(full, "owner marker") != (env == "HACKURA_SIGNING_PASSWORD") || strings.Contains(full, "diagnostic marker") != (env == "RDX_DIAGNOSTIC_SIGNING_PASSWORD") {
 			t.Errorf("leaked an unrelated signing variable to %s", env)
 		}
+	}
+}
+
+func TestManagedSigningNeverFallsBack(t *testing.T) {
+	dir := t.TempDir()
+	key := filepath.Join(dir, "managed.p12")
+	put(t, key, "existing")
+	put(t, filepath.Join(dir, "empty"), "")
+	t.Setenv("HACKURA_KEYSTORE", key)
+	t.Setenv("HACKURA_KEY_ALIAS", "cli")
+	t.Setenv("HACKURA_SIGNING_PASSWORD", "cli password")
+	for _, s := range []Signing{
+		{}, {"relative", "alias", "secret"}, {dir, "alias", "secret"},
+		{filepath.Join(dir, "empty"), "alias", "secret"},
+		{filepath.Join(dir, "missing"), "alias", "secret"},
+		{key, " ", "secret"}, {key, "alias", ""}, {key, "alias", "bad\npassword"},
+	} {
+		p := project{signing: &s}
+		if p.checkSigning() == nil || p.createKey {
+			t.Fatal("invalid managed identity accepted or replaced")
+		}
+	}
+	s := Signing{key, "alias", "secret"}
+	if b, err := json.Marshal(s); err != nil || string(b) != "{}" {
+		t.Fatal("managed credentials are serializable")
+	}
+	if err := (Config{Diagnostic: true, Signing: &s}).Check(); err == nil {
+		t.Fatal("managed credentials accepted for diagnostics")
+	}
+}
+
+func TestManagedSigningProcess(t *testing.T) {
+	const password = "one build only"
+	if os.Getenv("RDX_TEST_SIGNER") == "1" {
+		for _, key := range []string{"HACKURA_KEYSTORE", "HACKURA_KEY_ALIAS", "HACKURA_SIGNING_PASSWORD", "RDX_DIAGNOSTIC_SIGNING_PASSWORD"} {
+			if _, ok := os.LookupEnv(key); ok {
+				t.Fatal("inherited a global signing variable")
+			}
+		}
+		if strings.Contains(strings.Join(os.Args, " "), password) || strings.Contains(strings.Join(os.Environ(), "\n"), password) {
+			t.Fatal("managed password escaped standard input")
+		}
+		input, err := io.ReadAll(os.Stdin)
+		if err != nil || string(input) != password+"\n" {
+			t.Fatal("unexpected signer input")
+		}
+		// Even an echoing signer must not put the secret on disk.
+		os.Stdout.Write(input)
+		os.Stderr.Write(input)
+		return
+	}
+	t.Setenv("RDX_TEST_SIGNER", "1")
+	t.Setenv("HACKURA_KEYSTORE", "cli path")
+	t.Setenv("HACKURA_KEY_ALIAS", "cli alias")
+	t.Setenv("HACKURA_SIGNING_PASSWORD", "cli password")
+	t.Setenv("RDX_DIAGNOSTIC_SIGNING_PASSWORD", "diagnostic password")
+	exe, err := os.Executable()
+	if err != nil {
+		t.Fatal(err)
+	}
+	r := run{project: &project{signing: &Signing{Password: password}}, dir: t.TempDir(), log: func(line string) {
+		if line != "sign" {
+			t.Fatal("unexpected progress detail")
+		}
+	}}
+	if err := r.step(context.Background(), "sign", exe, "-test.run=^TestManagedSigningProcess$"); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := os.Stat(filepath.Join(r.dir, "sign.log")); !os.IsNotExist(err) {
+		t.Fatal("managed signer output was logged")
 	}
 }
 

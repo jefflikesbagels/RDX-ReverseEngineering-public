@@ -20,6 +20,9 @@ func command(ctx context.Context, passwordEnv, exe string, args ...string) *exec
 	cmd.Env = []string{}
 	for _, s := range os.Environ() {
 		k, _, _ := strings.Cut(s, "=")
+		if strings.EqualFold(k, "HACKURA_KEYSTORE") || strings.EqualFold(k, "HACKURA_KEY_ALIAS") {
+			continue // Only the CLI's project configuration reads these.
+		}
 		if (strings.EqualFold(k, "RDX_DIAGNOSTIC_SIGNING_PASSWORD") || strings.EqualFold(k, "HACKURA_SIGNING_PASSWORD")) && !strings.EqualFold(k, passwordEnv) {
 			continue
 		}
@@ -93,6 +96,19 @@ func (r run) step(ctx context.Context, name string, exe string, args ...string) 
 	}
 	cmd := command(ctx, env, exe, args...)
 	cmd.Dir = r.dir
+	if name == "sign" && r.signing != nil {
+		// apksigner reads a single line. Never put this secret in argv,
+		// the environment, or a log file, even if the tool echoes it.
+		cmd.Stdin = strings.NewReader(r.signing.Password + "\n")
+		err := cmd.Run()
+		if ctx.Err() != nil {
+			return ctx.Err()
+		}
+		if err != nil {
+			return errors.New("signing failed, check the signing key, alias and password")
+		}
+		return nil
+	}
 	file := filepath.Join(r.dir, name+".log")
 	f, err := os.OpenFile(file, os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0600)
 	if err != nil {
@@ -187,8 +203,12 @@ func (r run) generateKey(ctx context.Context) error {
 
 func (r run) signAndVerify(ctx context.Context) error {
 	java, signer := executable(r.java, "java"), filepath.Join(r.tools, "lib", "apksigner.jar")
+	passwordSource := "env:" + r.passwordEnv
+	if r.signing != nil {
+		passwordSource = "stdin"
+	}
 	if err := r.step(ctx, "sign", java, "-jar", signer, "sign", "--ks", r.key, "--ks-key-alias", r.alias,
-		"--ks-pass", "env:"+r.passwordEnv, "--min-sdk-version", "21", "--v1-signing-enabled", "true",
+		"--ks-pass", passwordSource, "--min-sdk-version", "21", "--v1-signing-enabled", "true",
 		"--v2-signing-enabled", "true", "--v3-signing-enabled", "false", "--out", r.artifact, "aligned.apk"); err != nil {
 		return err
 	}

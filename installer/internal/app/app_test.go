@@ -13,8 +13,32 @@ import (
 	"time"
 
 	"github.com/jefflikesbagels/RDX-ReverseEngineering-public/installer/internal/artifact"
+	"github.com/jefflikesbagels/RDX-ReverseEngineering-public/installer/internal/build"
 	"github.com/jefflikesbagels/RDX-ReverseEngineering-public/installer/internal/toolchain"
 )
+
+func TestManagedSigningRequiresExplicitSourceBuild(t *testing.T) {
+	engine := &Engine{}
+	ctx := context.Background()
+	for _, q := range []Request{
+		{Action: "build"},
+		{Action: "build", Target: "diagnostic"},
+		{Action: "build", Target: "hackura", APK: "prebuilt.apk"},
+		{Action: "auto", Target: "hackura"},
+		{Action: "install", Target: "hackura"},
+		{Action: "confirm", Target: "hackura", Ticket: "pending"},
+	} {
+		engine.pending = &plan{ticket: "pending", expires: time.Now().Add(time.Minute),
+			apply: func(context.Context, func(string)) (Result, error) {
+				t.Fatal("managed signing applied an unrelated change")
+				return Result{}, nil
+			}}
+		_, err := engine.RunWithSigning(ctx, q, build.Signing{}, nil)
+		if err == nil || !strings.Contains(err.Error(), "explicit Hackura build") || engine.pending != nil {
+			t.Fatalf("unexpected managed signing outcome for %+v: %v", q, err)
+		}
+	}
+}
 
 // POSIX shell fixture with no dependencies outside shell builtins. Record
 // every write separately from the device state Android later reports.

@@ -1,8 +1,11 @@
 package main
 
 import (
+	"archive/zip"
+	"bytes"
 	"context"
 	"crypto/sha256"
+	_ "embed"
 	"errors"
 	"fmt"
 	"os"
@@ -16,7 +19,10 @@ import (
 	wr "github.com/wailsapp/wails/v2/pkg/runtime"
 )
 
-// The wizard accepts a project directory. The only installable files are
+//go:embed bundle/receiver.zip
+var receiverSeed []byte
+
+// The only installable files are
 // the bundled diagnostic and the receiver built in this session.
 type Installer struct {
 	ctx                 context.Context
@@ -25,13 +31,17 @@ type Installer struct {
 	home, root, bundled string
 	built               artifact.APK
 	checked             string
+	owner, pending      *ownerIdentity
 }
 
 type Settings struct {
-	Version string `json:"version"`
-	Root    string `json:"root"`
-	Home    string `json:"home"`
-	Nix     bool   `json:"nix"`
+	Version  string        `json:"version"`
+	Root     string        `json:"root"`
+	Home     string        `json:"home"`
+	Nix      bool          `json:"nix"`
+	Project  projectStatus `json:"project"`
+	KeyMode  string        `json:"keyMode"`
+	Unlocked bool          `json:"unlocked"`
 }
 
 type Response struct {
@@ -46,6 +56,14 @@ func newInstaller(home string) (*Installer, error) {
 	if err := os.MkdirAll(home, 0700); err != nil {
 		return nil, err
 	}
+	root := filepath.Join(home, "Receiver")
+	archive, err := zip.NewReader(bytes.NewReader(receiverSeed), int64(len(receiverSeed)))
+	if err != nil {
+		return nil, errors.New("damaged public receiver bundle")
+	}
+	if err = seedProject(root, archive); err != nil {
+		return nil, fmt.Errorf("prepare receiver workspace: %w", err)
+	}
 	folder, err := os.MkdirTemp("", "hackura-session-*")
 	if err != nil {
 		return nil, err
@@ -55,7 +73,7 @@ func newInstaller(home string) (*Installer, error) {
 		os.RemoveAll(folder)
 		return nil, err
 	}
-	return &Installer{root: home, home: home, bundled: path}, nil
+	return &Installer{root: root, home: home, bundled: path}, nil
 }
 
 func (s *Installer) cleanup() { os.RemoveAll(filepath.Dir(s.bundled)) }
@@ -73,7 +91,8 @@ func (s *Installer) Settings() Settings {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	_, err := os.Stat("/etc/NIXOS")
-	return Settings{app.Version, s.root, s.home, runtime.GOOS == "linux" && err == nil}
+	return Settings{Version: app.Version, Root: s.root, Home: s.home, Nix: runtime.GOOS == "linux" && err == nil,
+		Project: inspectProject(s.root), KeyMode: s.keyMode(), Unlocked: s.owner != nil}
 }
 
 // Only fixed documentation URLs may open outside the application.
@@ -98,19 +117,25 @@ func (s *Installer) Choose(kind string) (string, error) {
 	var err error
 	switch kind {
 	case "project":
-		path, err = wr.OpenDirectoryDialog(s.ctx, wr.OpenDialogOptions{Title: "Choose a prepared project you trust"})
-	case "default":
-		path = s.home
+		path, err = wr.OpenDirectoryDialog(s.ctx, wr.OpenDialogOptions{Title: "Import a trusted receiver folder"})
+	case "zip":
+		path, err = wr.OpenFileDialog(s.ctx, wr.OpenDialogOptions{Title: "Import a trusted receiver ZIP", Filters: []wr.FileFilter{{DisplayName: "Receiver ZIP", Pattern: "*.zip"}}})
 	default:
 		return "", errors.New("unknown selection")
 	}
 	if err != nil || path == "" {
 		return "", err
 	}
-	s.root = path
+	return s.importReceiver(path)
+}
+
+func (s *Installer) importReceiver(path string) (string, error) {
+	if _, err := importProject(s.root, path); err != nil {
+		return "", err
+	}
 	s.built = artifact.APK{}
 	s.engine = app.Engine{}
-	return path, nil
+	return s.root, nil
 }
 
 func (s *Installer) Run(req app.Request) Response {
@@ -142,18 +167,27 @@ func (s *Installer) Run(req app.Request) Response {
 		}
 	case "build":
 		s.built = artifact.APK{}
-		if req.Target != "hackura" || s.root == s.home {
-			return Response{Error: "Choose a prepared Hackura source project first."}
+		if req.Target != "hackura" || !inspectProject(s.root).Ready {
+			return Response{Error: "Import the missing receiver source and components before building."}
+		}
+		if s.checked == "" || s.owner == nil || !s.hasSavedKey() {
+			return Response{Error: "Check your head unit and unlock your saved signing key before building."}
 		}
 	case "auto":
-		return Response{Error: "Use Build from source, then Review install."}
+		return Response{Error: "Use Build Hackura from source, then Review install."}
 	}
 	log := func(text string) {
 		if s.ctx != nil {
 			wr.EventsEmit(s.ctx, "progress", text)
 		}
 	}
-	result, err := s.engine.Run(ctx, req, log)
+	var result app.Result
+	var err error
+	if req.Action == "build" {
+		result, err = s.buildReceiver(ctx, req, log)
+	} else {
+		result, err = s.engine.Run(ctx, req, log)
+	}
 	if req.Action == "check" || req.Action == "compat" {
 		s.checked = ""
 		if err == nil && result.Car != nil && result.Car.Compatible {

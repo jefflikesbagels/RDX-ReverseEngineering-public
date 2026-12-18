@@ -10,6 +10,7 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 )
@@ -53,6 +54,55 @@ func TestIndependentDiscovery(t *testing.T) {
 	}
 	if jdk17(jdk) {
 		t.Error("wrong JDK accepted")
+	}
+}
+
+func TestManagedDiscoveryIgnoresWorkingDirectory(t *testing.T) {
+	root := t.TempDir()
+	original, err := os.Getwd()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Chdir(root); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() {
+		if err := os.Chdir(original); err != nil {
+			t.Error(err)
+		}
+	})
+	jdk, sdk := "prereqs/jdk17", "prereqs/android-sdk"
+	if runtime.GOOS == "windows" {
+		jdk, sdk = "installer/prereqs/jdk", "installer/prereqs/sdk"
+		stub(t, "installer/adb/adb.exe")
+	}
+	for _, tool := range []string{"java", "jar", "javac", "keytool"} {
+		stub(t, filepath.Join(jdk, "bin", executable(tool)))
+	}
+	for _, tool := range []string{"lib/d8.jar", "lib/apksigner.jar", executable("aapt"), executable("zipalign")} {
+		stub(t, filepath.Join(sdk, "build-tools", "32.0.0", tool))
+	}
+	stub(t, filepath.Join(sdk, "platforms", "android-33", "android.jar"))
+	stub(t, sdkADB(sdk))
+	// Even if relative PATH lookup is enabled, reject it before resolving
+	// links that would otherwise turn the relative JDK into an absolute one.
+	if runtime.GOOS != "windows" {
+		if err := os.Symlink(filepath.Join(root, jdk, "bin", "javac"), "javac"); err != nil {
+			t.Fatal(err)
+		}
+	}
+	t.Setenv("GODEBUG", "execerrdot=0")
+	t.Setenv("PATH", "."+string(os.PathListSeparator)+filepath.Join(sdk, "platform-tools"))
+	t.Setenv("JAVA_HOME", jdk)
+	t.Setenv("ANDROID_HOME", sdk)
+	t.Setenv("ANDROID_SDK_ROOT", sdk)
+	for _, project := range []string{"", "."} {
+		d := Discover(project)
+		for _, tool := range []string{d.JavaHome, d.SDK, d.ADB} {
+			if tool != "" && (!filepath.IsAbs(tool) || strings.HasPrefix(tool, root+string(os.PathSeparator))) {
+				t.Fatalf("Discover(%q) selected local tool %s", project, tool)
+			}
+		}
 	}
 }
 

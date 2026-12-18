@@ -8,6 +8,7 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
+	"strings"
 	"testing"
 )
 
@@ -86,5 +87,52 @@ func TestPreparedBuildIntegration(t *testing.T) {
 		if !slices.Contains(entries, name) {
 			t.Errorf("missing %s", name)
 		}
+	}
+
+	// Reuse the disposable CLI identity in a fresh managed workspace.
+	s := Signing{KeyPath: filepath.Join(c.Root, "owner-key", "owner-signing.p12"),
+		Alias: "hackura-owner", Password: hex.EncodeToString(password)}
+	before, err := digest(s.KeyPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	cliKey := filepath.Join(c.Root, "does-not-exist")
+	t.Setenv("HACKURA_KEYSTORE", cliKey)
+	t.Setenv("HACKURA_KEY_ALIAS", "wrong-alias")
+	t.Setenv("HACKURA_SIGNING_PASSWORD", "wrong-password")
+	c.Root, c.Signing = syntheticProject(t), &s
+	log := func(line string) {
+		if strings.Contains(line, s.Password) || strings.Contains(line, s.KeyPath) {
+			t.Fatal("credentials in build progress")
+		}
+		if line == "keytool" {
+			t.Fatal("unexpected key generation")
+		}
+	}
+	managed, err := c.Run(context.Background(), log)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, path := range []string{filepath.Join(c.Root, "owner-key"), filepath.Join(filepath.Dir(managed), "sign.log")} {
+		if _, err := os.Stat(path); !os.IsNotExist(err) {
+			t.Fatal("unexpected managed signing artifact")
+		}
+	}
+	for _, mutate := range []func(*Signing){
+		func(bad *Signing) { bad.Alias = "another-key" },
+		func(bad *Signing) { bad.Password += "!" },
+	} {
+		bad := s
+		mutate(&bad)
+		c.Signing = &bad
+		if apk, err := c.Run(context.Background(), log); apk != "" || err == nil || !strings.Contains(err.Error(), "signing failed") || strings.Contains(err.Error(), s.Password) {
+			t.Fatal("incorrect credentials should fail privately")
+		}
+	}
+	if after, err := digest(s.KeyPath); err != nil || after != before {
+		t.Fatal("managed signing changed the keystore")
+	}
+	if os.Getenv("HACKURA_SIGNING_PASSWORD") != "wrong-password" || os.Getenv("HACKURA_KEY_ALIAS") != "wrong-alias" || os.Getenv("HACKURA_KEYSTORE") != cliKey {
+		t.Fatal("managed signing changed the CLI configuration")
 	}
 }

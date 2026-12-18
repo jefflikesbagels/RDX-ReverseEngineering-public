@@ -55,8 +55,35 @@ function showCar(){
 function packageInfo(pkg){
   return '<div class="note"><b>'+text(pkg.package)+'</b> · '+text(pkg.label)+'<div class="path">'+text(pkg.package==='org.rdxresearch.diagnostics'?'Included file · headunit-diagnostics-0.1.0.apk':pkg.path)+'<br>SHA-256 '+text(pkg.sha256)+'</div></div>';
 }
-function folder(){
-  return '<details><summary>Project and report folder</summary><p>Only choose a project you trust. It can supply executable tools. Private reports are saved under this folder.</p><div class="path">'+text(config.root)+'</div><div class="hbox">'+button('project','Choose folder')+button('default','Use default')+'</div></details>';
+function hasKey(){
+  return config.keyMode==='passphrase'||config.keyMode==='system';
+}
+function needsOriginal(){
+  return config.keyMode==='missing'||(now.car?.hackura&&!hasKey());
+}
+function signingStatus(){
+  if(config.keyMode==='error')return 'The saved key is unreadable. Keep it safe and restore a backup in a fresh computer account.';
+  if(needsOriginal())return 'An update requires your original key. Open Advanced to import it or restore a backup.';
+  if(!hasKey())return 'Hackura creates a local key on your first build. For updates, import your original key under Advanced.';
+  const protection=config.keyMode==='system'?'Protected by this computer':'Protected by a local passphrase';
+  return protection+' · '+(config.unlocked?'Unlocked for this session':'Unlocks when needed');
+}
+function receiver(build=false){
+  const p=config.project;
+  const version=p.version?' · '+text(p.version):'';
+  const missing=(p.missing||[]).map(m=>'<li>'+text(m)+'</li>').join('');
+  const description=p.ready?'Project files are ready for a local build.':
+    'Import the missing files from a trusted, authorized package.<ul class="missing">'+missing+'</ul>';
+  const keyActions=hasKey()?button('backup','Back up key'):
+    (config.keyMode==='error'?'':button('restore','Restore backup')+button('kit','Use tester kit key')+button('import','Import key'));
+  const advanced='<details'+(needsOriginal()?' open':'')+'><summary>Advanced</summary>'+
+    '<p>Use only source you trust. A new project replaces the current local source and components. Your signing key stays separate.</p>'+
+    '<div class="hbox">'+button('project','Import folder')+keyActions+'</div>'+
+    '<p>Local project, builds and private reports</p><div class="path">'+text(config.root)+'</div></details>';
+  return sheet(row('folder','Receiver source'+version,description,button('zip','Import ZIP'))+
+    row('shield','Signing key',signingStatus(),hasKey()&&build?button('backup','Back up key'):''))+
+    (build?'<div class="hbox">'+button('build','Build Hackura',now.package?'':'primary',
+      !p.ready||!now.car?.compatible||needsOriginal()||config.keyMode==='error')+'</div>':'')+advanced;
 }
 function manage(){
   const diag=now.target==='diagnostic';
@@ -71,7 +98,7 @@ function manage(){
     actions+=row('folder','Saved reports','Save logs in Hackura first. Keep the copied files private.',button('logs','Copy logs','',!usable));
   }
   actions+=row('box','Remove '+(diag?'Diagnostics':'Hackura'),(diag?'':'Disable wireless projection and restore settings first. ')+'This deletes the app and its data.',button('uninstall','Uninstall','danger',!usable));
-  return body+sheet(actions)+folder()+detail();
+  return body+sheet(actions)+(diag?'':receiver())+detail();
 }
 
 function render(){
@@ -92,20 +119,20 @@ function render(){
       html=title('Set up your head unit','Check your computer and vehicle, then review the app before installing.')+
         '<img class="hero" alt="Illustration of a widescreen dashboard with a navigation route" src="road.svg">'+
         sheet(row('cable','For a vehicle installation','Park safely and have a USB data cable ready. Use only a head unit you own or have permission to test.')+
-        row('display','Trying it at home?','Verify the included Diagnostics app without a car. To build Hackura, you’ll need a prepared receiver source project.'));
+        row('display','Trying it at home?','Verify the included Diagnostics app without a car. The wizard includes starter source for Hackura. You supply the matching receiver components.'));
       actions=button('try','Try Diagnostics','back')+next('Get started');
       break;
     case 1:{
       const t=now.tools, complete=t.JavaHome&&t.SDK&&t.ADB;
       const setup=config.nix?button('nix','NixOS instructions '+icon('external')):
         t.ADB?button('prepare','Prepare Hackura'):button('setup','Set up tools');
-      const tip=complete?'Ready for Diagnostics and Hackura. You can continue to the vehicle.':
+      const tip=complete?'Tools are ready. For Hackura, check the receiver files below before leaving Wi-Fi.':
         config.nix?'For missing tools, start Hackura from the Nix development shell.':
         t.ADB?'Ready for connection checks and Diagnostics. Installing your own receiver? Choose Prepare Hackura before leaving Wi-Fi.':
         'Set up the USB connection tools to continue. Include the APK tools if you plan to build Hackura.';
       html=title('Prepare your computer','Get ready on Wi-Fi before going to the car. Hackura reuses tools already on this computer.')+tools()+
         note(tip,complete?'ok':'')+
-        '<div class="hbox">'+button('doctor','Check tools')+(complete?'':setup)+'</div>'+folder()+detail();
+        '<div class="hbox">'+button('doctor','Check tools')+(complete?'':setup)+'</div>'+receiver()+detail();
       actions+=next('Continue','next',!t.ADB);
       break;
     }
@@ -130,11 +157,8 @@ function render(){
         html+=note('Head Unit Diagnostics 0.1.0 checks display, input and sound. It does not provide Android Auto.')+
           '<div class="hbox">'+button('verify','Verify package')+'</div>';
       }else{
-        const selected=config.root!==config.home;
-        const project=selected?'<span class="path">'+text(config.root)+'</span>':'Choose the trusted project folder containing <code>app-source</code>.';
-        html+=sheet(row('folder','Receiver source project',project,button('project','Choose folder'))) +
-          note('Set <code>HACKURA_SIGNING_PASSWORD</code> privately before opening Hackura. For updates, use the original signing key.')+
-          '<div class="hbox">'+button('build','Build from source',now.package?'':'primary',!selected)+'</div>';
+        html+=receiver(true);
+        if(now.package)html+=note('Back up the signing key so you can update Hackura from another computer.','ok');
       }
       if(now.package)html+=packageInfo(now.package);
       html+=detail();
@@ -220,6 +244,62 @@ async function prepareTools(full=false,offerFull=false){
   return true;
 }
 
+// Passwords are confined to the current dialog and signing call. They never
+// enter the activity trail, installer request, project settings or storage.
+async function credentials(action){
+  const [name,tip,accept]={
+    save:['Protect your signing key','System key storage is unavailable. Choose a local passphrase of at least 12 characters. You’ll need it when you reopen Hackura.','Save key'],
+    unlock:['Unlock your signing key','Enter the local passphrase for this computer.','Unlock'],
+    backup:['Back up your signing key','Choose a separate passphrase of at least 12 characters. Save the encrypted .hackura-key file somewhere safe. You’ll need both to restore it.','Choose destination'],
+    restore:['Restore your signing key','Enter the passphrase you used to encrypt your .hackura-key backup.','Choose backup'],
+    import:['Import your signing key','Use your original .p12 file. Enter its password and private key alias.','Choose key'],
+    kit:['Use your tester kit key','Select the original owner-signing.p12 file. Hackura will also read owner-signing.pass beside it. Both stay on this computer.','Allow and choose key'],
+  }[action];
+  const confirm=action==='save'||action==='backup';
+  const field=(id,label)=>'<label class="credential">'+label+'<input id="'+id+'" type="password" autocomplete="off" maxlength="4096" spellcheck="false"></label>';
+  let fields=action==='kit'?'':field('secret',action==='import'?'Keystore password':'Passphrase');
+  if(confirm)fields+=field('repeat','Repeat passphrase');
+  if(action==='import')fields+='<label class="credential">Key alias<input id="alias" value="hackura-owner" maxlength="1024" autocomplete="off" spellcheck="false"></label>';
+  let warning='';
+  for(;;){
+    const answer=dialog(name,'<p>'+tip+'</p>'+fields+warning,accept);
+    $('secret')?.focus?.();
+    const ok=await answer;
+    const secret=$('secret')?.value||'', repeated=$('repeat')?.value, alias=$('alias')?.value||'';
+    for(const id of ['secret','repeat','alias'])if($(id))$(id).value='';
+    $('modal').innerHTML='';
+    if(!ok)return null;
+    if(confirm&&([...secret].length<12||secret!==repeated)){
+      warning=note('Enter the same passphrase twice, using at least 12 characters.','warn');
+    }else if(action!=='kit'&&(!secret||(action==='import'&&!alias.trim()))){
+      warning=note('Fill in each field to continue.','warn');
+    }else return action==='import'?[secret,alias,'']:['','',secret];
+  }
+}
+
+async function identity(action){
+  if(action==='backup'&&!config.unlocked&&!(await identity('prepare')))return false;
+  let request=action;
+  for(;;){
+    const args=request==='prepare'?['','','']:await credentials(request);
+    if(!args){
+      if(request==='save'||request==='unlock')await bridge.Identity('cancel','','','');
+      message('Signing action cancelled.','');
+      return false;
+    }
+    message('Preparing your signing key…','busy');
+    const result=await bridge.Identity(request,...args);
+    args.fill('');
+    if(result.need){request=result.need;continue}
+    config=await bridge.Settings();
+    render();
+    if(result.error)throw new Error(result.error);
+    if(result.cancelled){message('Signing action cancelled.','');return false}
+    message(result.summary||'Signing key ready.','ok');
+    return true;
+  }
+}
+
 async function pending(action,extra){
   const r=await task(action,extra);
   if(!r.ticket)throw new Error('Unable to start a review.');
@@ -297,22 +377,32 @@ async function act(key){
       try{now.report=(await task('compat')).report}
       catch(e){now.step=2;throw e}
       break;
-    case 'project': case 'default':{
-      const path=await bridge.Choose(key);
-      if(!path)return;
-      now.package=null;config.root=path;now.phones=[];
-      if(now.manage)now.car=null;
-      await task('doctor');
-      break;
+    case 'project':case 'zip':{
+      if(config.project.ready&&!await dialog('Replace receiver files?',
+        '<p>Importing replaces the local copy of your receiver files. A source-only kit will also remove the current assets and libraries from this copy. Keep the original files for future use.</p>',
+        'Choose replacement'))return;
+      if(!await bridge.Choose(key))return;
+      now.package=null;
+      config=await bridge.Settings();
+      render();
+      message(config.project.ready?'Receiver files imported.':'Source imported. Add the missing matching components before building.',config.project.ready?'ok':'warn');
+      return;
     }
+    case 'kit':case 'import':case 'restore':
+      if(!now.tools.JavaHome){
+        await task('doctor');
+        if(!now.tools.JavaHome&&!await prepareTools(true))return;
+      }
+      return identity(key);
+    case 'backup':return identity(key);
     case 'build':case 'verify':{
-      if(key==='build'&&(now.target!=='hackura'||config.root===config.home))return;
+      if(key==='build'&&(now.target!=='hackura'||!config.project.ready||!now.car?.compatible||needsOriginal()||config.keyMode==='error'))return;
       if(key==='verify'&&now.target!=='diagnostic')return;
       now.package=null;
       render();
       if(key==='build'){
         await task('doctor');
-        if(!await prepareTools(true))return;
+        if(!await prepareTools(true)||!await identity('prepare'))return;
       }
       const r=await task(key);
       now.package=r.apk;
@@ -325,7 +415,7 @@ async function act(key){
       const r=await task('install');
       if(!r.ticket||!r.apk||previous.sha256!==r.apk.sha256){
         if(r.ticket)await task('cancel',{ticket:r.ticket});
-        throw new Error(now.target==='hackura'?'The receiver changed. Build from source again.':'The file changed. Verify the package again.');
+        throw new Error(now.target==='hackura'?'The receiver changed. Choose Build Hackura again.':'The file changed. Verify the package again.');
       }
       now.package=previous;now.review=r;now.step=5;break;
     }

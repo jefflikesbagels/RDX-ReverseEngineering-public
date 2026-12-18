@@ -20,7 +20,7 @@ import (
 	"github.com/jefflikesbagels/RDX-ReverseEngineering-public/installer/internal/toolchain"
 )
 
-const Version = "0.4.1"
+const Version = "0.5.0"
 
 type Request struct {
 	Action string `json:"action"`
@@ -80,6 +80,16 @@ func (e *Engine) ask(r Result, message string, apply func(context.Context, func(
 }
 
 func (e *Engine) Run(ctx context.Context, q Request, log func(string)) (Result, error) {
+	return e.run(ctx, q, nil, log)
+}
+
+// RunWithSigning is for a single local receiver build. Credentials never
+// enter a UI request, result or pending device confirmation.
+func (e *Engine) RunWithSigning(ctx context.Context, q Request, signing build.Signing, log func(string)) (Result, error) {
+	return e.run(ctx, q, &signing, log)
+}
+
+func (e *Engine) run(ctx context.Context, q Request, signing *build.Signing, log func(string)) (Result, error) {
 	var r Result
 	if log == nil {
 		log = func(string) {}
@@ -90,6 +100,9 @@ func (e *Engine) Run(ctx context.Context, q Request, log func(string)) (Result, 
 	defer e.mu.Unlock()
 	prev := e.pending
 	e.pending = nil // Single use, and a new action invalidates any previous confirmation.
+	if signing != nil && (q.Action != "build" || q.Target != "hackura" || q.APK != "") {
+		return r, errors.New("managed signing requires an explicit Hackura build from source")
+	}
 	if q.Action == "confirm" || q.Action == "cancel" {
 		if prev == nil || q.Ticket != prev.ticket || time.Now().After(prev.expires) {
 			return r, errors.New("confirmation expired. Review the action again")
@@ -121,7 +134,12 @@ func (e *Engine) Run(ctx context.Context, q Request, log func(string)) (Result, 
 		return r, errors.New("select an existing local project folder")
 	}
 	r.Root = root
-	tools := toolchain.Discover(root)
+	toolRoot := root
+	if signing != nil {
+		// Never select legacy project-bundled tools for a managed identity.
+		toolRoot = ""
+	}
+	tools := toolchain.Discover(toolRoot)
 	r.Tools = &tools
 	path := q.APK
 	if path == "" {
@@ -130,7 +148,7 @@ func (e *Engine) Run(ctx context.Context, q Request, log func(string)) (Result, 
 		path = filepath.Join(root, path)
 	}
 	r.DefaultAPK = artifact.DefaultPath("", diag)
-	cfg := build.Config{Root: root, JavaHome: tools.JavaHome, SDK: tools.SDK, Diagnostic: diag}
+	cfg := build.Config{Root: root, JavaHome: tools.JavaHome, SDK: tools.SDK, Diagnostic: diag, Signing: signing}
 	switch q.Action {
 	case "doctor":
 		r.Summary = "Tool check complete."

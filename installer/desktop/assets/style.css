@@ -78,3 +78,6 @@ summary:before{content:"";width:6px;height:6px;border-bottom:2px solid currentCo
 details[open]>summary:before{transform:rotate(45deg)}
 aside button:disabled{opacity:.72}
 .foot{color:#bed1d2}
+.missing{margin:5px 0 0;padding-left:18px;color:#87440d;font-size:13px}
+.credential{display:block;margin-top:14px;font-size:14px;font-weight:600}
+.credential input{display:block;width:100%;font-weight:400;margin-top:5px}

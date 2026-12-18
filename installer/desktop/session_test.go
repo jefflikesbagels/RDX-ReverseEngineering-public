@@ -29,7 +29,7 @@ func TestDesktopVerification(t *testing.T) {
 	// for the bundled diagnostic or the receiver built in this session.
 	q := app.Request{Action: "verify", Target: "diagnostic", Root: "ignored", APK: "ignored.apk"}
 	r := s.Run(q)
-	if r.Error != "" || r.Result.APK == nil || r.Result.Root != s.home || r.Result.APK.SHA256 != artifact.DiagnosticHash || r.Result.APK.Path != s.bundled {
+	if r.Error != "" || r.Result.APK == nil || r.Result.Root != s.root || r.Result.APK.SHA256 != artifact.DiagnosticHash || r.Result.APK.Path != s.bundled {
 		t.Fatalf("bad verification: %+v", r)
 	}
 	if err := os.WriteFile(s.bundled, []byte("changed"), 0600); err != nil {
@@ -52,7 +52,7 @@ func TestChangingFolderCancelsPendingReview(t *testing.T) {
 	if r.Error != "" || r.Result.Ticket == "" {
 		t.Fatal("setup should require review")
 	}
-	if _, err := s.Choose("default"); err != nil {
+	if _, err := s.importReceiver(fixtureArchive(t, "app-source/", projectFixture("replacement"))); err != nil {
 		t.Fatal(err)
 	}
 	if s.built != (artifact.APK{}) || s.checked != "checked-device" {
@@ -63,7 +63,7 @@ func TestChangingFolderCancelsPendingReview(t *testing.T) {
 	}
 }
 
-func TestDesktopBuildRequiresSelectedProject(t *testing.T) {
+func TestDesktopBuildRequiresCompleteProject(t *testing.T) {
 	s := newTestSession(t)
 	for _, action := range []string{"build", "auto"} {
 		r := s.Run(app.Request{Action: action, Target: "hackura", Root: t.TempDir()})
@@ -83,7 +83,7 @@ func TestBackgroundWorkBlocksNewActions(t *testing.T) {
 	if s.Run(app.Request{Action: "doctor"}).Error == "" {
 		t.Fatal("second action accepted")
 	}
-	if _, err := s.Choose("default"); err == nil {
+	if _, err := s.Choose("zip"); err == nil {
 		t.Fatal("project changed while busy")
 	}
 }

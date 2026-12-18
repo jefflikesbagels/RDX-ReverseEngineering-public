@@ -12,7 +12,7 @@ let
 in
 pkgs.buildGoModule {
   pname = "hackura-desktop";
-  version = "0.4.1";
+  version = "0.5.0";
 
   # Preserve the relative paths for the local Go module and go:generate.
   # Do not copy local APKs, user kits, signing material or build outputs into Nix.
@@ -29,6 +29,7 @@ pkgs.buildGoModule {
         in
         if type == "directory" then
           builtins.elem rel [
+            "receiver"
             "downloads"
             "installer"
             "installer/desktop"
@@ -39,10 +40,13 @@ pkgs.buildGoModule {
             "installer/internal"
           ]
           || lib.hasPrefix "installer/internal/" rel
+          || lib.hasPrefix "receiver/" rel
         else
           type == "regular" && (
             (lib.hasSuffix ".go" rel && lib.hasPrefix "installer/" rel)
+            || (lib.hasPrefix "receiver/" rel && (lib.hasSuffix ".java" rel || lib.hasSuffix ".xml" rel))
             || builtins.elem rel [
+              "PUBLIC-MANIFEST.json"
               diagnostic
               "installer/go.mod"
               "installer/desktop/go.mod"
@@ -89,7 +93,7 @@ pkgs.buildGoModule {
     install -Dm644 brand/icon.png "$out/share/icons/hicolor/256x256/apps/hackura-desktop.png"
   '';
   preFixup = ''
-    gappsWrapperArgs+=(--suffix PATH : "${lib.makeBinPath [ pkgs.android-tools ]}")
+    gappsWrapperArgs+=(--suffix PATH : "${lib.makeBinPath [ pkgs.android-tools pkgs.libsecret ]}")
   '';
 
   doInstallCheck = true;

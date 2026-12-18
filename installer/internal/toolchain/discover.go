@@ -112,12 +112,15 @@ func standaloneADB(dir string) string {
 }
 
 // Discover never runs a binary. ADB is sufficient for the read-only checks,
-// even if no JDK or build tools are installed.
+// even if no JDK or build tools are installed. Only an explicit absolute
+// project root opts into legacy tester-kit tools. Managed builds pass "".
 func Discover(root string) Tools {
 	java := []string{os.Getenv("JAVA_HOME")}
 	sdks := []string{os.Getenv("ANDROID_HOME"), os.Getenv("ANDROID_SDK_ROOT")}
 	var adb []string
-	if javac, err := exec.LookPath(executable("javac")); err == nil {
+	// Check before resolving links so a relative PATH entry cannot select
+	// a JDK via a symlink in the current directory.
+	if javac, err := exec.LookPath(executable("javac")); err == nil && filepath.IsAbs(javac) {
 		if dest, err := filepath.EvalSymlinks(javac); err == nil {
 			java = append(java, filepath.Dir(filepath.Dir(dest)))
 		}
@@ -127,23 +130,28 @@ func Discover(root string) Tools {
 			if dir := os.Getenv("LOCALAPPDATA"); dir != "" {
 				sdks = append(sdks, filepath.Join(dir, "Android", "Sdk"))
 			}
-			if dir := os.Getenv("ProgramFiles"); dir != "" {
+			if dir := os.Getenv("ProgramFiles"); filepath.IsAbs(dir) {
 				for _, vendor := range []string{"Eclipse Adoptium", "Microsoft", "Java", "Amazon Corretto", "Android/Android Studio"} {
 					dirs, _ := filepath.Glob(filepath.Join(dir, vendor, "j*"))
 					java = append(java, dirs...)
 				}
 			}
-			java = append(java, filepath.Join(root, "installer", "prereqs", "jdk"))
-			sdks = append(sdks, filepath.Join(root, "installer", "prereqs", "sdk"))
-			adb = append(adb, filepath.Join(root, "installer", "adb", "adb.exe"))
+			if filepath.IsAbs(root) {
+				java = append(java, filepath.Join(root, "installer", "prereqs", "jdk"))
+				sdks = append(sdks, filepath.Join(root, "installer", "prereqs", "sdk"))
+				adb = append(adb, filepath.Join(root, "installer", "adb", "adb.exe"))
+			}
 		} else {
 			if home, err := os.UserHomeDir(); err == nil {
 				sdks = append(sdks, filepath.Join(home, "Android", "Sdk"))
 			}
 			dirs, _ := filepath.Glob("/usr/lib/jvm/*17*")
 			java = append(java, dirs...)
-			java = append(java, filepath.Join(root, "prereqs", "jdk17"))
-			sdks = append(sdks, "/opt/android-sdk", filepath.Join(root, "prereqs", "android-sdk"))
+			sdks = append(sdks, "/opt/android-sdk")
+			if filepath.IsAbs(root) {
+				java = append(java, filepath.Join(root, "prereqs", "jdk17"))
+				sdks = append(sdks, filepath.Join(root, "prereqs", "android-sdk"))
+			}
 		}
 		if cache, err := os.UserCacheDir(); err == nil {
 			java = append(java, filepath.Join(cache, "hackura", "jdk17"))
@@ -155,7 +163,7 @@ func Discover(root string) Tools {
 	for _, sdk := range sdks {
 		adb = append(adb, sdkADB(sdk))
 	}
-	if path, err := exec.LookPath(executable("adb")); err == nil {
+	if path, err := exec.LookPath(executable("adb")); err == nil && filepath.IsAbs(path) {
 		adb = append(adb, path)
 	}
 	tools.ADB = first(adb, func(p string) bool { return available(p, true) })

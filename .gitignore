@@ -51,3 +51,7 @@ prereqs/
 /installer/desktop/bundle/
 /dist/
 *.AppImage
+
+# Encrypted owner signing material
+*.hackura-key
+*.vault
