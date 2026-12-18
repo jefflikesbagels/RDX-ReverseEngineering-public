@@ -1,0 +1,89 @@
+package main
+
+import (
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+
+	"github.com/jefflikesbagels/RDX-ReverseEngineering-public/installer/internal/app"
+	"github.com/jefflikesbagels/RDX-ReverseEngineering-public/installer/internal/artifact"
+)
+
+func newTestSession(t *testing.T) *Installer {
+	t.Helper()
+	s, err := newInstaller(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(s.cleanup)
+	return s
+}
+
+func TestDesktopVerification(t *testing.T) {
+	if err := selfTest(); err != nil {
+		t.Fatal(err)
+	}
+	s := newTestSession(t)
+	// A path passed directly from an untrusted UI request must never substitute
+	// for the bundled diagnostic or the user's native file picker choice.
+	q := app.Request{Action: "verify", Target: "diagnostic", Root: "ignored", APK: "ignored.apk"}
+	r := s.Run(q)
+	if r.Error != "" || r.Result.APK == nil || r.Result.Root != s.home || r.Result.APK.SHA256 != artifact.DiagnosticHash || r.Result.APK.Path != s.bundled {
+		t.Fatalf("bad verification: %+v", r)
+	}
+	if err := os.WriteFile(s.bundled, []byte("changed"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(s.Run(q).Error, "changed") {
+		t.Fatal("unexpected bundle accepted")
+	}
+	q.Target = "hackura"
+	if s.Run(q).Error == "" {
+		t.Fatal("accepted a path outside the native selection")
+	}
+}
+
+func TestChangingFolderCancelsPendingReview(t *testing.T) {
+	s := newTestSession(t)
+	s.checked = "checked-device"
+	s.apk = filepath.Join(s.home, "sample.apk")
+	r := s.Run(app.Request{Action: "setup"})
+	if r.Error != "" || r.Result.Ticket == "" {
+		t.Fatal("setup should require review")
+	}
+	if _, err := s.Choose("default"); err != nil {
+		t.Fatal(err)
+	}
+	if s.apk != "" || s.checked != "checked-device" {
+		t.Fatal("folder selection should invalidate the package but retain the connection check")
+	}
+	if s.Run(app.Request{Action: "cancel", Ticket: r.Result.Ticket}).Error == "" {
+		t.Fatal("review survived a folder change")
+	}
+}
+
+func TestDesktopBuildRequiresSelectedProject(t *testing.T) {
+	s := newTestSession(t)
+	for _, action := range []string{"build", "auto"} {
+		r := s.Run(app.Request{Action: action, Target: "hackura", Root: t.TempDir()})
+		if r.Error == "" || r.Result.Ticket != "" {
+			t.Fatalf("unexpected %s action", action)
+		}
+	}
+	if _, err := s.Choose("unsupported"); err == nil {
+		t.Fatal("accepted unknown picker")
+	}
+}
+
+func TestBackgroundWorkBlocksNewActions(t *testing.T) {
+	s := newTestSession(t)
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.Run(app.Request{Action: "doctor"}).Error == "" {
+		t.Fatal("second action accepted")
+	}
+	if _, err := s.Choose("default"); err == nil {
+		t.Fatal("project changed while busy")
+	}
+}

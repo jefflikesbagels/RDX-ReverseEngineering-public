@@ -5,6 +5,8 @@ import (
 	"context"
 	"strings"
 	"testing"
+
+	"github.com/jefflikesbagels/RDX-ReverseEngineering-public/installer/internal/app"
 )
 
 func TestCLI(t *testing.T) {
@@ -14,7 +16,7 @@ func TestCLI(t *testing.T) {
 		want     int
 		contains string
 	}{
-		{[]string{"--version"}, "", 0, "0.2.0"},
+		{[]string{"--version"}, "", 0, app.Version},
 		{[]string{"help"}, "", 0, "hackura build"},
 		{[]string{"check", "--target", "any"}, "", 2, "--target"},
 		{[]string{"install", "--yes"}, "", 2, "flag provided but not defined"},

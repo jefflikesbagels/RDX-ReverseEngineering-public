@@ -3,6 +3,7 @@ name: Validate Hackura
 on:
   push:
     branches: [main, 'phase-*']
+    tags: ['v*']
   pull_request:
     branches: [main]
   workflow_dispatch:
@@ -11,20 +12,73 @@ permissions:
   contents: read
 
 concurrency:
-  group: validate-${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  group: validate-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref_type != 'tag' }}
 
 jobs:
+  version:
+    name: Validate version and release tag
+    if: github.event.deleted != true
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      version: ${{ steps.check.outputs.version }}
+      package: ${{ steps.check.outputs.package }}
+      commit: ${{ steps.check.outputs.commit }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - id: check
+        shell: bash
+        run: |
+          version=$(sed -n 's/^const Version = "\(.*\)"$/\1/p' installer/internal/app/app.go)
+          if [[ ! "$version" =~ ^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]]; then
+            echo "::error::Expected app.Version to be X.Y.Z"
+            exit 1
+          fi
+          if [[ "$GITHUB_EVENT_NAME" == push && "$GITHUB_REF_TYPE" == tag && "$GITHUB_REF_NAME" != "v$version" ]]; then
+            echo "::error::Release tag must match app.Version (v$version)"
+            exit 1
+          fi
+          package=false
+          if [[ "$GITHUB_EVENT_NAME" == workflow_dispatch || "$GITHUB_REF" == refs/heads/main || "$GITHUB_REF_TYPE" == tag ]]; then
+            package=true
+          fi
+          {
+            echo "version=$version"
+            echo "package=$package"
+            echo "commit=$(git rev-parse HEAD)"
+          } >> "$GITHUB_OUTPUT"
+
   native:
-    name: ${{ matrix.name }} build and tests
+    name: ${{ matrix.name }} builds and tests
+    needs: version
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 15
+    timeout-minutes: 35
+    env:
+      VERSION: ${{ needs.version.outputs.version }}
+      CLI: ${{ matrix.cli }}
+      DESKTOP: ${{ matrix.desktop }}
+      TAGS: ${{ matrix.tags }}
     strategy:
       fail-fast: false
       matrix:
         include:
-          - { name: Linux, os: ubuntu-latest, bin: hackura }
-          - { name: Windows, os: windows-latest, bin: hackura.exe }
+          - name: Linux
+            os: ubuntu-24.04
+            cli: hackura
+            desktop: hackura-desktop
+            tags: desktop,production,webkit2_41
+            archive: hackura-cli-linux-amd64.tar.gz
+            package: Hackura.AppImage
+          - name: Windows
+            os: windows-latest
+            cli: hackura.exe
+            desktop: Hackura.exe
+            tags: desktop,production
+            archive: hackura-cli-windows-amd64.zip
+            package: Hackura-Setup.exe
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
@@ -47,7 +101,7 @@ jobs:
         run: |
           go vet ./...
           go test -count=1 -v ./...
-      - name: Build and test the installer with simulated devices
+      - name: Build and test the CLI with simulated devices
         working-directory: installer
         shell: bash
         env:
@@ -55,20 +109,144 @@ jobs:
         run: |
           go vet ./...
           go test -count=1 ./...
-          go build -trimpath -o "${{ matrix.bin }}" .
-          "./${{ matrix.bin }}" --version
-          "./${{ matrix.bin }}" verify --target diagnostic
+          mkdir -p ../dist/cli
+          go build -trimpath -o "../dist/cli/$CLI" .
+          test "$("../dist/cli/$CLI" --version)" = "$VERSION"
+          "../dist/cli/$CLI" verify --target diagnostic
+      - name: Install Linux desktop build dependencies
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libgtk-3-dev squashfs-tools file xvfb xauth dbus-x11
+      - name: Generate resources and build the native desktop
+        shell: bash
+        working-directory: installer/desktop
+        run: |
+          go generate .
+          go mod verify
+          go vet -tags "$TAGS" ./...
+          go test -count=1 -tags "$TAGS" ./...
+          flags=()
+          if [[ "$RUNNER_OS" == Windows ]]; then flags=(-ldflags '-H windowsgui'); fi
+          go build -trimpath -tags "$TAGS" "${flags[@]}" -o "../../dist/$DESKTOP" .
+      - name: Test the Linux desktop without opening a window
+        if: runner.os == 'Linux'
+        shell: bash
+        run: |
+          test "$("dist/$DESKTOP" --version)" = "$VERSION"
+          "dist/$DESKTOP" --self-test
+      - name: Open the Linux wizard and verify Diagnostics in a virtual display
+        if: runner.os == 'Linux'
+        env:
+          WEBKIT_DISABLE_DMABUF_RENDERER: '1'
+          LIBGL_ALWAYS_SOFTWARE: '1'
+        run: xvfb-run -a dbus-run-session -- "dist/$DESKTOP" --ui-test
+      - name: Test the Windows desktop without opening a window
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          foreach ($flag in '--version','--self-test') {
+            $log = Join-Path $env:RUNNER_TEMP "desktop$flag.txt"
+            $p = Start-Process "dist/$env:DESKTOP" -ArgumentList $flag -RedirectStandardOutput $log -Wait -PassThru
+            if ($p.ExitCode -ne 0) { throw "Desktop $flag failed" }
+            $text = (Get-Content -Raw $log) -as [string]
+            if ($text -and $flag -eq '--version' -and $text.Trim() -ne $env:VERSION) { throw 'Unexpected desktop version' }
+          }
+      - name: Stage the CLI with the public diagnostic
+        if: needs.version.outputs.package == 'true'
+        shell: bash
+        run: |
+          git archive HEAD -- diagnostic-app downloads/headunit-diagnostics-0.1.0.apk \
+            downloads/headunit-diagnostics-0.1.0-build.json | tar -xf - -C dist/cli
+          cat > dist/cli/README.md <<'EOF'
+          # Hackura command line
+
+          Keep this folder together. Start in this directory with the head unit disconnected.
+
+          - On Windows run `./hackura.exe verify --target diagnostic` in PowerShell.
+          - On Linux run `./hackura verify --target diagnostic`.
+
+          Use `--help` for commands. With no arguments this executable opens the classic local browser interface.
+          For the desktop wizard download the separate desktop package. No working receiver is included.
+
+          [Command reference](https://github.com/jefflikesbagels/hackura-docs/blob/main/docs/cli.md)
+          · [Project and safety notes](https://github.com/jefflikesbagels/RDX-ReverseEngineering-public/blob/main/installer/README.md)
+          EOF
+      - name: Package and smoke-test the AppImage and Linux CLI
+        if: needs.version.outputs.package == 'true' && runner.os == 'Linux'
+        shell: bash
+        run: |
+          tar -czf dist/hackura-cli-linux-amd64.tar.gz -C dist/cli .
+          mkdir "$RUNNER_TEMP/cli"
+          tar -xzf dist/hackura-cli-linux-amd64.tar.gz -C "$RUNNER_TEMP/cli"
+          "$RUNNER_TEMP/cli/hackura" verify --target diagnostic --root "$RUNNER_TEMP/cli"
+          bash installer/packaging/appimage.sh dist/hackura-desktop dist/Hackura.AppImage "$VERSION"
+          dist/Hackura.AppImage --appimage-extract-and-run --self-test
+          test "$(dist/Hackura.AppImage --appimage-extract-and-run --version)" = "$VERSION"
+      - name: Package and smoke-test Windows Setup and CLI
+        if: needs.version.outputs.package == 'true' && runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          function Invoke-Checked([string]$Path, [string]$Flags) {
+            $p = Start-Process -FilePath $Path -ArgumentList $Flags -Wait -PassThru
+            if ($p.ExitCode -ne 0) { throw "$Path $Flags exited with $($p.ExitCode)" }
+          }
+          Compress-Archive -Path dist/cli/* -DestinationPath dist/hackura-cli-windows-amd64.zip
+          $cliDir = Join-Path $env:RUNNER_TEMP 'cli'
+          Expand-Archive dist/hackura-cli-windows-amd64.zip -DestinationPath $cliDir
+          & "$cliDir\hackura.exe" verify --target diagnostic --root $cliDir
+          if ($LASTEXITCODE -ne 0) { throw 'Packaged CLI failed to verify the diagnostic' }
+          choco install nsis -y --no-progress
+          if ($LASTEXITCODE -ne 0) { throw 'NSIS installation failed' }
+          $client = 'Microsoft\EdgeUpdate\Clients\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}'
+          $keys = @("HKLM:\Software\WOW6432Node\$client", "HKCU:\Software\$client")
+          $runtime = Get-ItemProperty -Path $keys -Name pv -ErrorAction SilentlyContinue |
+            Where-Object { $_.pv -and $_.pv -ne '0.0.0.0' }
+          if (-not $runtime) {
+            $bootstrap = Join-Path $env:RUNNER_TEMP 'MicrosoftEdgeWebview2Setup.exe'
+            Invoke-WebRequest 'https://go.microsoft.com/fwlink/p/?LinkId=2124703' -OutFile $bootstrap
+            $sig = Get-AuthenticodeSignature $bootstrap
+            if ($sig.Status -ne 'Valid' -or $sig.SignerCertificate.Subject -notmatch '(^|, )O=Microsoft Corporation(,|$)') {
+              throw 'Untrusted WebView2 bootstrapper'
+            }
+            Invoke-Checked $bootstrap '/silent /install'
+          }
+          powershell -NoProfile -File installer/packaging/setup.ps1 -Binary dist/Hackura.exe -Output dist/Hackura-Setup.exe -Version $env:VERSION
+          if ($LASTEXITCODE -ne 0) { throw 'Windows packaging failed' }
+          Invoke-Checked 'dist/Hackura-Setup.exe' '/S'
+          $homeDir = Join-Path $env:LOCALAPPDATA 'Programs\Hackura'
+          $marker = Join-Path $homeDir 'unrelated-file.txt'
+          try {
+            Set-Content -LiteralPath $marker -Value 'preserve this file'
+            Invoke-Checked "$homeDir\Hackura.exe" '--version'
+            Invoke-Checked "$homeDir\Hackura.exe" '--self-test'
+          } finally {
+            Invoke-Checked "$homeDir\Uninstall.exe" '/S'
+          }
+          if (Test-Path "$homeDir\Hackura.exe") { throw 'Uninstall left the desktop executable installed' }
+          if ((Get-Content -LiteralPath $marker) -ne 'preserve this file') { throw 'Uninstall changed user data' }
+      - name: Upload platform packages
+        if: needs.version.outputs.package == 'true'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: packages-${{ matrix.name }}
+          path: |
+            dist/${{ matrix.package }}
+            dist/${{ matrix.archive }}
+          if-no-files-found: error
+          compression-level: 0
 
   nix:
-    name: NixOS package and development shell
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
+    name: NixOS packages and development shell
+    needs: version
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           persist-credentials: false
       - uses: cachix/install-nix-action@3dc140bfc76c49fbd4dd958429132e3746bcb086 # v31
-      - name: Evaluate the pinned shell and build the Nix package
+      - name: Evaluate the pinned shell and build the Nix CLI
         working-directory: installer
         shell: bash
         run: |
@@ -76,3 +254,102 @@ jobs:
           package="$(nix-build default.nix --no-out-link)"
           "$package/bin/hackura" --version
           "$package/bin/hackura" verify --target diagnostic
+      - name: Build and test the desktop from its Nix source archive
+        shell: bash
+        env:
+          VERSION: ${{ needs.version.outputs.version }}
+          PACKAGE: ${{ needs.version.outputs.package }}
+        run: |
+          mkdir dist
+          git archive --format=tar.gz --prefix=hackura/ -o dist/hackura-nixos-source.tar.gz HEAD -- \
+            README.md installer diagnostic-app downloads/headunit-diagnostics-0.1.0.apk \
+            downloads/headunit-diagnostics-0.1.0-build.json
+          tar -xzf dist/hackura-nixos-source.tar.gz -C "$RUNNER_TEMP"
+          out=$(nix-build "$RUNNER_TEMP/hackura/installer/desktop.nix" --no-out-link)
+          [[ "$out" == /nix/store/*-hackura-desktop-"$VERSION" ]]
+          test -x "$out/bin/hackura-desktop"
+          test -f "$out/share/applications/hackura-desktop.desktop"
+          test -f "$out/share/icons/hicolor/256x256/apps/hackura-desktop.png"
+          test "$("$out/bin/hackura-desktop" --version)" = "$VERSION"
+          "$out/bin/hackura-desktop" --self-test
+          if [[ "$PACKAGE" == true ]]; then
+            nix-store -qR "$out" > "$RUNNER_TEMP/closure.txt"
+            mapfile -t closure < "$RUNNER_TEMP/closure.txt"
+            nix-store --export "${closure[@]}" | zstd -q -T2 -10 -o dist/hackura-nixos-x86_64.nar.zst
+            zstd -t dist/hackura-nixos-x86_64.nar.zst
+          fi
+      - name: Upload Nix source and prebuilt closure
+        if: needs.version.outputs.package == 'true'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: packages-NixOS
+          path: |
+            dist/hackura-nixos-source.tar.gz
+            dist/hackura-nixos-x86_64.nar.zst
+          if-no-files-found: error
+          compression-level: 0
+
+  checksums:
+    name: Verify distribution files and generate SHA256SUMS
+    needs: [version, native, nix]
+    if: needs.version.outputs.package == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          pattern: packages-*
+          merge-multiple: true
+          path: dist
+      - name: Require every expected package
+        working-directory: dist
+        shell: bash
+        run: |
+          files=(
+            Hackura-Setup.exe Hackura.AppImage
+            hackura-cli-windows-amd64.zip hackura-cli-linux-amd64.tar.gz
+            hackura-nixos-source.tar.gz hackura-nixos-x86_64.nar.zst
+          )
+          for file in "${files[@]}"; do
+            test -s "$file"
+            test "$(stat -c %s "$file")" -lt 2147483648
+          done
+          unzip -tq hackura-cli-windows-amd64.zip
+          tar -tzf hackura-cli-linux-amd64.tar.gz > /dev/null
+          sha256sum "${files[@]}" > SHA256SUMS
+          sha256sum -c SHA256SUMS
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: checksums
+          path: dist/SHA256SUMS
+          if-no-files-found: error
+
+  publish:
+    name: Publish the validated tag
+    needs: [version, checksums]
+    if: github.event_name == 'push' && github.ref_type == 'tag' && github.ref_name == format('v{0}', needs.version.outputs.version)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: write
+    steps:
+      # This job never checks out or executes code from the tagged repository.
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          merge-multiple: true
+          path: dist
+      - name: Confirm the tag still points to the tested commit and release only the listed assets
+        working-directory: dist
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TESTED_COMMIT: ${{ needs.version.outputs.commit }}
+        run: |
+          test "$(gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_REF_NAME" --jq .sha)" = "$TESTED_COMMIT"
+          sha256sum --strict -c SHA256SUMS
+          gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --verify-tag \
+            --title "Hackura $GITHUB_REF_NAME" --generate-notes \
+            --notes "Desktop and CLI installers for x86-64. Includes public diagnostics. The private Hackura receiver is excluded. See [installation instructions](https://github.com/$GITHUB_REPOSITORY/blob/$GITHUB_REF_NAME/installer/README.md)." \
+            Hackura-Setup.exe Hackura.AppImage \
+            hackura-cli-windows-amd64.zip hackura-cli-linux-amd64.tar.gz \
+            hackura-nixos-source.tar.gz hackura-nixos-x86_64.nar.zst SHA256SUMS

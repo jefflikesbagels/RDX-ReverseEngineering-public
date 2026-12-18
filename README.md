@@ -1,25 +1,31 @@
 # Hackura
 
-Hackura is an experimental full-screen Android Auto receiver for certain Honda and Acura widescreen head units. This fork includes a **[Go installer for Windows, Linux and NixOS](installer/README.md)**, the public Java receiver sources, a standalone diagnostic app and offline tests.
+Hackura is an experimental full-screen Android Auto receiver for certain Honda and Acura widescreen head units. **Hackura Installer 0.3.0** adds a native desktop wizard for Windows, Linux and NixOS. You can verify the bundled diagnostic APK on your computer before connecting a car.
 
-[Quick start](START-HERE.md) · [Installer](installer/README.md) · [Compatibility](docs/COMPATIBILITY.md) · [Development log](docs/DEVELOPMENT-LOG.md) · [Changelog](CHANGELOG.md)
+[User guide](https://github.com/jefflikesbagels/hackura-docs) · [Installer](installer/README.md) · [Developer quick start](START-HERE.md) · [Compatibility](docs/COMPATIBILITY.md) · [Changelog](CHANGELOG.md)
 
-> **What you can run today**
-> The public diagnostic app tests the screen, input and audio. It does not project Android Auto. Running Hackura requires an independently prepared, authorized project or a trusted signed receiver APK. This fork excludes proprietary libraries, vehicle-specific inputs and signing keys.
+> **What comes with the installer?** Head Unit Diagnostics tests display, input and audio on the head unit. It cannot project Android Auto. To use Hackura itself, supply a trusted signed receiver APK or a separately prepared, authorized project. This fork excludes proprietary libraries, vehicle-specific inputs and signing keys.
 
-## Try the installer without a vehicle
+## Try the desktop wizard
 
-With Go 1.22 or later installed, start at the repository root.
+Check [GitHub Releases](https://github.com/jefflikesbagels/RDX-ReverseEngineering-public/releases) for available builds. Compare the download with the matching entry in that release's `SHA256SUMS`. If a package is unavailable, see [building the desktop wizard](installer/README.md#build-the-desktop-wizard).
+
+| Platform | Desktop package | What you need |
+| --- | --- | --- |
+| [Windows x64](installer/README.md#windows-x64) | `Hackura-Setup.exe` | Microsoft Edge WebView2 Runtime |
+| [Linux x86-64](installer/README.md#linux-x86-64) | `Hackura.AppImage` | GTK 3 and WebKitGTK 4.1 |
+| [NixOS x86-64](installer/README.md#nixos) | `hackura-nixos-source.tar.gz` or `hackura-nixos-x86_64.nar.zst` | Nix source build or prebuilt closure |
+
+1. Open **Hackura Installer** and leave the phone and vehicle disconnected.
+2. Select **Try Diagnostics**. The wizard verifies the bundled APK on your computer without installing anything on the head unit.
+3. For a vehicle session, read the [illustrated walkthrough](https://github.com/jefflikesbagels/hackura-docs/blob/main/docs/install.md) and choose **Get started**. Use **Manage** for existing installations.
+
+Prefer a terminal? The [separate CLI](installer/README.md#terminal-reference) shares the same Go engine. With Go 1.22 or later, run the following from the repository root to verify the public APK. The CLI also retains the [classic browser interface](installer/README.md#classic-browser-interface).
 
 ```text
 cd installer
 go run . verify --target diagnostic
-go run . gui --target diagnostic
 ```
-
-Verification checks the distributed APK against its pinned SHA-256. The second command opens a private local browser session. Choose **Quit** to stop the server. Neither command requires a connected vehicle or a signing key.
-
-To compile a standalone executable, run `go build -o hackura.exe .` on Windows or `go build -o hackura .` on Linux from the same directory. See the [NixOS instructions](installer/README.md#nixos) for the pinned development shell and standalone package.
 
 ## What the receiver does
 
@@ -38,13 +44,14 @@ The receiver runs alongside the factory software. Vehicle speed, gear and built-
 
 The upstream receiver was tested on a **2019 and a 2021 Acura RDX**. The 2020 RDX and 2021–2023 TLX were identified as candidates. Model year alone cannot establish compatibility. Refreshed 2022+ RDX and MDX models are outside the original target.
 
-The Go installer still needs physical vehicle validation. It checks the reference hardware and software profile before any package change. Work only on an authorized, parked vehicle. Stop if the profile differs. Installation does not configure special Android permissions, restore prior system settings or clear manufacturer warnings. Read the [installation and removal instructions](installer/README.md#use-the-gui) before changing a device.
+The Go installer still needs physical vehicle validation. It checks the reference hardware and software profile before any package change. Work only on an authorized, parked vehicle. Stop if the profile differs. Installation does not configure special Android permissions, restore prior system settings or clear manufacturer warnings. Read the [installation and removal instructions](installer/README.md#use-the-desktop-wizard) before changing a device.
 
 ## Repository guide
 
 | Location | Purpose |
 | --- | --- |
-| [`installer/`](installer/) | Go CLI, local GUI, Java build orchestration and Nix expressions |
+| [`installer/desktop/`](installer/desktop/) | Wails v2 native desktop wizard and bundled diagnostic preparation |
+| [`installer/`](installer/) | Go engine, CLI, browser interface, Java builds and [release workflow](installer/RELEASING.md) |
 | [`receiver/`](receiver/) | Public receiver Java sources, manifest and resources |
 | [`tests/`](tests/) | Portable Java regression suites and public file inventory tool |
 | [`diagnostic-app/`](diagnostic-app/) | Separate Java test app and validation notes |

@@ -7,13 +7,14 @@ import (
 	"errors"
 	"fmt"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"slices"
 	"strconv"
 	"strings"
 	"time"
 	"unicode"
+
+	"github.com/jefflikesbagels/RDX-ReverseEngineering-public/installer/internal/subprocess"
 )
 
 const (
@@ -84,7 +85,7 @@ func (c Client) commands(ctx context.Context) command {
 		}
 		call, cancel := context.WithTimeout(ctx, timeout)
 		defer cancel()
-		cmd := exec.CommandContext(call, c.ADB, args...)
+		cmd := subprocess.CommandContext(call, c.ADB, args...)
 		// ADB may start a server that lives longer than this process.
 		cmd.Env = slices.DeleteFunc(os.Environ(), func(entry string) bool {
 			key, _, _ := strings.Cut(entry, "=")

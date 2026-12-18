@@ -43,3 +43,11 @@ app-source/
 prereqs/
 **/installer/app/
 *.pass
+
+# Native desktop outputs and generated diagnostic copy
+/installer/desktop/hackura-desktop
+/installer/desktop/desktop
+/installer/desktop/*.syso
+/installer/desktop/bundle/
+/dist/
+*.AppImage

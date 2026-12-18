@@ -15,6 +15,8 @@ import (
 	"slices"
 	"strings"
 	"time"
+
+	"github.com/jefflikesbagels/RDX-ReverseEngineering-public/installer/internal/subprocess"
 )
 
 // These archives and vendor hashes match the T400b tester kit. The Windows
@@ -187,9 +189,9 @@ func installSDK(ctx context.Context, jdk, sdk string) error {
 		// handles SDK paths or arguments containing shell metacharacters.
 		cp := filepath.Join(cli, "lib", "sdkmanager-classpath.jar")
 		args = append([]string{"-Dcom.android.sdklib.toolsdir=" + cli, "-classpath", cp, "com.android.sdklib.tool.sdkmanager.SdkManagerCli"}, args...)
-		cmd = exec.CommandContext(ctx, filepath.Join(jdk, "bin", "java.exe"), args...)
+		cmd = subprocess.CommandContext(ctx, filepath.Join(jdk, "bin", "java.exe"), args...)
 	} else {
-		cmd = exec.CommandContext(ctx, filepath.Join(cli, "bin", "sdkmanager"), args...)
+		cmd = subprocess.CommandContext(ctx, filepath.Join(cli, "bin", "sdkmanager"), args...)
 	}
 	cmd.Dir = sdk
 	cmd.Env = append(PublicEnv(), "JAVA_HOME="+jdk, "ANDROID_HOME="+sdk, "ANDROID_SDK_ROOT="+sdk)

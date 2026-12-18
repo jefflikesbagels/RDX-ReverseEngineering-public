@@ -1,0 +1,28 @@
+#!/bin/sh
+# Keep the host's WebKit subprocesses, GTK plug-ins and libraries together.
+set -eu
+root=$(CDPATH='' cd -P "$(dirname "$0")" && pwd)
+program="$root/usr/bin/hackura-desktop"
+mode=${1:-}
+
+missing() {
+    message="Hackura needs a compatible x86-64 Linux system with GTK 3 and WebKitGTK 4.1.
+On Ubuntu 24.04 or Debian 13 install libgtk-3-0t64 and libwebkit2gtk-4.1-0.
+Run the AppImage from a terminal for library details."
+    printf '%s\n%s\n' "$message" "$deps" >&2
+    if [ -z "$mode" ] && [ -n "${DISPLAY:-}${WAYLAND_DISPLAY:-}" ]; then
+        if command -v zenity >/dev/null 2>&1; then
+            zenity --error --title="Hackura Installer" --text="$message" || true
+        elif command -v kdialog >/dev/null 2>&1; then
+            kdialog --error "$message" || true
+        fi
+    fi
+    exit 1
+}
+
+# ldd can exit successfully even if an individual library is missing.
+deps=$(LC_ALL=C ldd "$program" 2>&1) || missing
+case "$deps" in
+    *"not found"*) missing ;;
+esac
+exec "$program" "$@"

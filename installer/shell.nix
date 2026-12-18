@@ -18,9 +18,12 @@ let
     includeNDK = false;
   };
 in
-pkgs.mkShellNoCC rec {
+pkgs.mkShell rec {
   packages = [
     pkgs.go
+    pkgs.pkg-config
+    pkgs.gtk3
+    pkgs.webkitgtk_4_1
     pkgs.xdg-utils
     pkgs.temurin-bin-17
     android.androidsdk

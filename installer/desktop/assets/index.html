@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hackura Installer</title>
+<link rel="stylesheet" href="style.css">
+<script type="module" src="app.js"></script>
+</head>
+<body>
+<svg xmlns="http://www.w3.org/2000/svg" style="display:none">
+ <symbol id="arrow" viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></symbol>
+ <symbol id="external" viewBox="0 0 24 24"><path d="M6 18 18 6M6 6h12v12"/></symbol>
+ <symbol id="check" viewBox="0 0 24 24"><path d="m4 12 5 5L20 6"/></symbol>
+ <symbol id="box" viewBox="0 0 24 24"><path d="m2 7 10-5 10 5-10 5zM2 7v10l10 5 10-5V7M12 12v10M7 5l10 5"/></symbol>
+ <symbol id="laptop" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="12" rx="2"/><path d="M2 19h20M9 16h6"/></symbol>
+ <symbol id="shield" viewBox="0 0 24 24"><path d="M12 2 3 6v5q0 7 9 11 9-4 9-11V6zM8 12l3 3 5-6"/></symbol>
+ <symbol id="manage" viewBox="0 0 24 24"><path d="M3 7h5m4 0h9M3 17h9m4 0h5"/><circle cx="10" cy="7" r="2.5"/><circle cx="14" cy="17" r="2.5"/></symbol>
+ <symbol id="cable" viewBox="0 0 24 24"><path d="M6 9V5h4v4m-6 0h8v4a4 4 0 0 1-8 0zM8 17v1a3 3 0 0 0 6 0v-5a4 4 0 0 1 8 0v4"/></symbol>
+ <symbol id="folder" viewBox="0 0 24 24"><path d="M2 7V4h7l3 3h10v13H2zM2 10h20"/></symbol>
+ <symbol id="phone" viewBox="0 0 24 24"><rect x="6" y="2" width="12" height="20" rx="3"/><path d="M11 18h2"/></symbol>
+ <symbol id="display" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="14" rx="2"/><path d="M9 21h6M12 18v3M6 12h3l2-4 3 6 2-3h2"/></symbol>
+</svg>
+<aside>
+ <div class="wordmark"><svg viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" rx="10" fill="#82f0cc"/><path d="M6 27 12 9h5l-2.25 6.8h7L24 9h5l-6 18h-5l2.25-6.8h-7L11 27Z" fill="#0e3037"/></svg>Hackura</div>
+ <div class="overline">Installation</div><nav id="steps" aria-label="Installation steps"></nav>
+ <button id="manageTab" data-action="manage"><svg class="i"><use href="#manage"/></svg>Manage</button>
+ <div class="foot">Hackura Installer <span id="version"></span></div>
+</aside>
+<main>
+ <header><span id="status" class="pill">No unit checked</span><button class="link" data-action="help">Help <svg class="i"><use href="#external"/></svg></button></header>
+ <div id="scroll"><div id="page"><h1>Starting Hackura…</h1></div></div>
+ <div id="feedback" role="status" hidden></div>
+ <footer id="actions"></footer>
+</main>
+<dialog id="modal" aria-labelledby="dialogTitle"></dialog>
+</body></html>

@@ -20,7 +20,7 @@ import (
 	"github.com/jefflikesbagels/RDX-ReverseEngineering-public/installer/internal/toolchain"
 )
 
-const Version = "0.2.0"
+const Version = "0.3.0"
 
 type Request struct {
 	Action string `json:"action"`

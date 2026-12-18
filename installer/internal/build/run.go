@@ -10,11 +10,13 @@ import (
 	"path/filepath"
 	"strings"
 	"time"
+
+	"github.com/jefflikesbagels/RDX-ReverseEngineering-public/installer/internal/subprocess"
 )
 
 // Keep the signing passwords out of argv and unrelated build tools.
 func command(ctx context.Context, passwordEnv, exe string, args ...string) *exec.Cmd {
-	cmd := exec.CommandContext(ctx, exe, args...)
+	cmd := subprocess.CommandContext(ctx, exe, args...)
 	cmd.Env = []string{}
 	for _, s := range os.Environ() {
 		k, _, _ := strings.Cut(s, "=")

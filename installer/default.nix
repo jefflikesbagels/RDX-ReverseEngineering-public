@@ -7,7 +7,7 @@
 }:
 pkgs.buildGoModule {
   pname = "hackura-installer";
-  version = "0.2.0";
+  version = "0.3.0";
 
   # Only copy Go sources and the embedded interface into the world-readable store.
   src = builtins.path {
@@ -39,7 +39,7 @@ pkgs.buildGoModule {
   '';
 
   meta = {
-    description = "Hackura desktop and command-line installer";
+    description = "Hackura command-line installer and classic browser interface";
     mainProgram = "hackura";
     platforms = pkgs.lib.platforms.linux;
   };

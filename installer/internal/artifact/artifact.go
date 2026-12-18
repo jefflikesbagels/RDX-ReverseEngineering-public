@@ -17,6 +17,7 @@ import (
 	"strings"
 
 	"github.com/jefflikesbagels/RDX-ReverseEngineering-public/installer/internal/device"
+	"github.com/jefflikesbagels/RDX-ReverseEngineering-public/installer/internal/subprocess"
 	"github.com/jefflikesbagels/RDX-ReverseEngineering-public/installer/internal/toolchain"
 )
 
@@ -146,7 +147,7 @@ func Verify(ctx context.Context, tools toolchain.Tools, path, pkg string) (APK, 
 }
 
 func publicCommand(ctx context.Context, name string, args ...string) *exec.Cmd {
-	cmd := exec.CommandContext(ctx, name, args...)
+	cmd := subprocess.CommandContext(ctx, name, args...)
 	cmd.Env = toolchain.PublicEnv()
 	return cmd
 }
