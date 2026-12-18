@@ -7,11 +7,57 @@ import (
 	"encoding/json"
 	"io/fs"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"slices"
 	"strings"
 	"testing"
 )
+
+// Compare the actual DEX output of both compiler drivers. The fixture tests
+// the original helper-source precedence rule and has no projection runtime.
+func TestHybridCompilerIntegration(t *testing.T) {
+	if os.Getenv("RDX_TEST_ANDROID_BUILD") != "1" {
+		t.Skip("set RDX_TEST_ANDROID_BUILD=1 with JAVA_HOME, ANDROID_HOME and pwsh on PATH")
+	}
+	pwsh, err := exec.LookPath("pwsh")
+	if err != nil {
+		t.Skip("PowerShell 7 unavailable")
+	}
+	ctx := context.Background()
+	root := filepath.Join(t.TempDir(), "T400 & [owner] $name's project")
+	if err = os.Rename(syntheticProject(t), root); err != nil {
+		t.Fatal(err)
+	}
+	c := Config{Root: root, JavaHome: os.Getenv("JAVA_HOME"), SDK: os.Getenv("ANDROID_HOME")}
+	var native string
+	for _, driver := range []string{"", pwsh} {
+		c.PowerShell = driver
+		p, err := c.prepareInputs(ctx, true)
+		if err != nil {
+			t.Fatal(err)
+		}
+		var stages []string
+		r := run{p, t.TempDir(), func(step string) { stages = append(stages, step) }}
+		if err = r.compileDex(ctx); err != nil || !slices.Equal(stages, []string{"javac", "jar", "d8"}) {
+			t.Fatalf("compile stages %v: %v", stages, err)
+		}
+		hash, err := digest(filepath.Join(r.dir, "dex", "classes.dex"))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if native == "" {
+			native = hash
+		} else if native != hash {
+			t.Fatal("the PowerShell compiler produced different DEX bytes")
+		}
+	}
+	put(t, filepath.Join(root, "app-source", "src", "Broken.java"), "not-java-private-marker")
+	err = CompileSourceHybrid(ctx, root, c.JavaHome, c.SDK, pwsh, nil)
+	if err == nil || !strings.Contains(err.Error(), "javac") || strings.Contains(err.Error(), "private-marker") {
+		t.Fatalf("expected a private javac failure: %v", err)
+	}
+}
 
 // Mirror the files used by desktop/cmd/prepare, without requiring generated
 // desktop assets, private runtime inputs, a head unit or a signing identity.
@@ -63,6 +109,11 @@ func TestPublicSourceIntegration(t *testing.T) {
 		}
 	}
 	check("")
+	if pwsh, lookupErr := exec.LookPath("pwsh"); lookupErr == nil {
+		if err := CompileSourceHybrid(ctx, root, c.JavaHome, c.SDK, pwsh, nil); err != nil {
+			t.Fatalf("hybrid public source check: %v", err)
+		}
+	}
 	if apk, err := c.Run(ctx, nil); err == nil || apk != "" || !strings.Contains(err.Error(), "assets") {
 		t.Fatal("normal APK build did not enforce runtime requirements")
 	}
@@ -161,6 +212,11 @@ func TestPreparedBuildIntegration(t *testing.T) {
 	t.Setenv("HACKURA_KEY_ALIAS", "wrong-alias")
 	t.Setenv("HACKURA_SIGNING_PASSWORD", "wrong-password")
 	c.Root, c.Signing = syntheticProject(t), &s
+	// When PowerShell is available, reuse the native build's signing key
+	// across the hybrid compile and Go packaging/verification boundary.
+	if pwsh, lookupErr := exec.LookPath("pwsh"); lookupErr == nil {
+		c.PowerShell = pwsh
+	}
 	put(t, filepath.Join(c.Root, "installer", "build-config.json"), "invalid kit metadata")
 	log := func(line string) {
 		if strings.Contains(line, s.Password) || strings.Contains(line, s.KeyPath) {

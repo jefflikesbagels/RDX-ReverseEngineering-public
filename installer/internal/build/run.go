@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"github.com/jefflikesbagels/RDX-ReverseEngineering-public/installer/internal/subprocess"
+	"github.com/jefflikesbagels/RDX-ReverseEngineering-public/installer/internal/t400"
 )
 
 // Keep the signing passwords out of argv and unrelated build tools.
@@ -39,8 +40,21 @@ type run struct {
 
 // CompileSource checks the receiver Java, DEX and Android resources in a
 // disposable directory. It cannot package, sign, or return an APK.
-func CompileSource(ctx context.Context, root, javaHome, sdk string, log func(string)) (err error) {
-	c := Config{Root: root, JavaHome: javaHome, SDK: sdk}
+func CompileSource(ctx context.Context, root, javaHome, sdk string, log func(string)) error {
+	return Config{Root: root, JavaHome: javaHome, SDK: sdk}.compileSource(ctx, log)
+}
+
+// CompileSourceHybrid runs the same disposable check using the embedded
+// T400 compiler. A missing or failed PowerShell run must never be retried
+// silently with a different build driver.
+func CompileSourceHybrid(ctx context.Context, root, javaHome, sdk, pwsh string, log func(string)) error {
+	if pwsh == "" {
+		return errors.New("set up PowerShell 7 before checking the receiver source")
+	}
+	return Config{Root: root, JavaHome: javaHome, SDK: sdk, PowerShell: pwsh}.compileSource(ctx, log)
+}
+
+func (c Config) compileSource(ctx context.Context, log func(string)) (err error) {
 	p, err := c.prepareInputs(ctx, true)
 	if err != nil {
 		return err
@@ -176,6 +190,15 @@ func (r run) compileDex(ctx context.Context) error {
 		if err := os.Mkdir(filepath.Join(r.dir, d), 0700); err != nil {
 			return err
 		}
+	}
+	if r.pwsh != "" {
+		// Only compiler inputs cross the script boundary. Keep signing
+		// configuration, APK assembly, resources and verification in Go.
+		return t400.Compile(ctx, r.pwsh, r.dir, map[string]any{
+			"javac": executable(r.java, "javac"), "jar": executable(r.java, "jar"),
+			"java": executable(r.java, "java"), "d8": filepath.Join(r.tools, "lib", "d8.jar"),
+			"platform": r.platform, "sources": r.sources, "sourceOnly": r.sourceOnly,
+		}, r.log)
 	}
 	compile := []string{"-encoding", "UTF-8", "-source", "7", "-target", "7", "-bootclasspath", r.platform, "-d", "classes"}
 	if r.sourceOnly {

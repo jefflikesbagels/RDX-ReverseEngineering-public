@@ -60,6 +60,10 @@ We know a factory update takes testing. We also think making Android Auto fill t
 
 ## Development
 
+**0.6.0 development build** · The download links above still point to v0.5.0. The new portable wizard and CLI use [two embedded PowerShell routines](installer/internal/t400) adapted from the T400 and T400b compatibility checks and Java compiler. Go handles USB communication, tool downloads, signing and confirmation. The public build can install Diagnostics and check the public receiver source. It cannot provision Android Auto.
+
+The wizard offers ADB and PowerShell 7 for the detailed compatibility report. The USB-only option keeps basic checks available. Source compilation adds JDK 17, Android SDK 33 and Build-Tools 32.0.0. Windows and Linux x64 cache verified downloads for the current user. The NixOS packages supply PowerShell, Java and ADB, then request the pinned Android SDK through Nix after license acceptance. The CLI offers `setup-check`, `setup-adb`, `setup-powershell` and `setup` for the same choices.
+
 The [contributor guide](https://github.com/jefflikesbagels/hackura-docs/blob/main/docs/contributing.md) covers the public Java receiver sources, Go installer, Wails desktop builds and offline tests. See the [development log](https://github.com/jefflikesbagels/hackura-docs/blob/main/docs/development-log.md) and [research archive](https://github.com/jefflikesbagels/hackura-docs/blob/main/docs/archive.md) for earlier results and the original source tree.
 
 Based on [bustinjon/RDX-ReverseEngineering-public](https://github.com/bustinjon/RDX-ReverseEngineering-public). Independent research, unaffiliated with Honda, Acura or Google.

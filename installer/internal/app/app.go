@@ -17,10 +17,11 @@ import (
 	"github.com/jefflikesbagels/RDX-ReverseEngineering-public/installer/internal/artifact"
 	"github.com/jefflikesbagels/RDX-ReverseEngineering-public/installer/internal/build"
 	"github.com/jefflikesbagels/RDX-ReverseEngineering-public/installer/internal/device"
+	"github.com/jefflikesbagels/RDX-ReverseEngineering-public/installer/internal/t400"
 	"github.com/jefflikesbagels/RDX-ReverseEngineering-public/installer/internal/toolchain"
 )
 
-const Version = "0.5.0"
+const Version = "0.6.0"
 
 type Request struct {
 	Action string `json:"action"`
@@ -33,6 +34,7 @@ type Request struct {
 }
 
 type Result struct {
+	Comparison *t400.Comparison `json:"comparison,omitempty"`
 	Summary    string           `json:"summary"`
 	Root       string           `json:"root,omitempty"`
 	Tools      *toolchain.Tools `json:"tools,omitempty"`
@@ -150,7 +152,7 @@ func (e *Engine) run(ctx context.Context, q Request, signing *build.Signing, log
 		path = filepath.Join(root, path)
 	}
 	r.DefaultAPK = artifact.DefaultPath("", diag)
-	cfg := build.Config{Root: root, JavaHome: tools.JavaHome, SDK: tools.SDK, Diagnostic: diag, Signing: signing}
+	cfg := build.Config{Root: root, JavaHome: tools.JavaHome, SDK: tools.SDK, PowerShell: tools.PowerShell, Diagnostic: diag, Signing: signing}
 	switch q.Action {
 	case "doctor":
 		r.Summary = "Tool check complete."
@@ -158,23 +160,12 @@ func (e *Engine) run(ctx context.Context, q Request, signing *build.Signing, log
 			r.Summary = "USB tools are missing. Run setup-adb for Diagnostics, setup for all tools, or enter the Nix shell."
 		} else if tools.JavaHome == "" || tools.SDK == "" {
 			r.Summary = "ADB is ready for Diagnostics. To verify or build a receiver, run setup or enter the Nix shell."
+		} else if tools.PowerShell == "" {
+			r.Summary = "Basic tools are ready. Run setup-powershell to add T400 compatibility reports and compilation."
 		}
 		return r, nil
-	case "setup", "setup-adb":
-		// Bind the download scope to the confirmation. A later confirm request
-		// cannot change an ADB-only review into a JDK and SDK installation.
-		prepare, description, ready := toolchain.Setup, "missing JDK 17 and Android tools", "Toolchain ready."
-		if q.Action == "setup-adb" {
-			prepare, description, ready = toolchain.SetupADB, "only Android Platform-Tools (ADB)", "ADB is ready for USB connections."
-		}
-		return e.ask(r, "Download "+description+" into the local cache? Android setup accepts the SDK license. Review https://developer.android.com/studio#terms and continue only if you agree.", func(ctx context.Context, log func(string)) (Result, error) {
-			err := prepare(ctx, toolRoot, log)
-			t := toolchain.Discover(toolRoot)
-			if err != nil {
-				return Result{Tools: &t}, err
-			}
-			return Result{Summary: ready, Tools: &t}, nil
-		})
+	case "setup", "setup-adb", "setup-check", "setup-powershell":
+		return e.prepare(r, q.Action, toolRoot)
 	case "install", "auto", "uninstall", "build", "check", "compat", "verify", "logs", "devices", "rename":
 	default:
 		return r, fmt.Errorf("unknown action %q", q.Action)
@@ -196,6 +187,13 @@ func (e *Engine) run(ctx context.Context, q Request, signing *build.Signing, log
 			if !s.Compatible {
 				return r, errors.New("profile mismatch. Build stopped")
 			}
+		}
+		if tools.PowerShell != "" {
+			log("Running the embedded T400 Java compiler with PowerShell 7")
+		} else if e.Bundled {
+			return r, errors.New("PowerShell 7 is missing. Prepare the build tools before continuing")
+		} else {
+			log("PowerShell 7 is unavailable. Using the built-in Java compiler driver")
 		}
 		path, err = cfg.Run(ctx, log)
 		if err != nil {
@@ -231,7 +229,18 @@ func (e *Engine) run(ctx context.Context, q Request, signing *build.Signing, log
 	}
 	r.Car = &car
 	if q.Action == "compat" {
-		r.Report, err = report(root, car)
+		if tools.PowerShell != "" {
+			log("Comparing the connected unit with the T400 profile in PowerShell 7")
+			r.Comparison, err = t400.Compare(ctx, tools.PowerShell, car)
+			if err != nil {
+				car.Compatible = false
+				car.Issues = append(car.Issues, "T400 comparison could not be verified")
+				return r, err
+			}
+		} else {
+			log("Saving a basic USB report. PowerShell 7 adds T400 field comparisons")
+		}
+		r.Report, err = report(root, car, r.Comparison)
 		if err != nil {
 			return r, err
 		}
@@ -321,7 +330,7 @@ func (e *Engine) run(ctx context.Context, q Request, signing *build.Signing, log
 	})
 }
 
-func report(root string, car device.Status) (string, error) {
+func report(root string, car device.Status, comparison *t400.Comparison) (string, error) {
 	dir := filepath.Join(root, "build", "reports")
 	if err := os.MkdirAll(dir, 0700); err != nil {
 		return "", err
@@ -332,10 +341,14 @@ func report(root string, car device.Status) (string, error) {
 	}
 	enc := json.NewEncoder(f)
 	enc.SetIndent("", "  ")
-	err = enc.Encode(car)
+	err = enc.Encode(struct {
+		device.Status
+		Comparison *t400.Comparison `json:"comparison,omitempty"`
+	}{car, comparison})
 	closeErr := f.Close()
-	if err != nil {
+	if err = errors.Join(err, closeErr); err != nil {
+		os.Remove(f.Name())
 		return "", err
 	}
-	return f.Name(), closeErr
+	return f.Name(), nil
 }

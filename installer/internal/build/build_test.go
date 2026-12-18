@@ -7,6 +7,7 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 )
@@ -94,6 +95,57 @@ func TestPublicSourceIsSeparateFromSigningAndKitMetadata(t *testing.T) {
 	p.signing = nil
 	if p.readManifest() == nil || p.ownerFiles() == nil {
 		t.Fatal("legacy build ignored malformed kit metadata or missing inputs")
+	}
+}
+
+func TestHybridRequiresPowerShell(t *testing.T) {
+	for _, path := range []string{"", "pwsh", filepath.Join("local", "pwsh")} {
+		err := CompileSourceHybrid(context.Background(), "project", "java", "sdk", path, nil)
+		if err == nil || !strings.Contains(err.Error(), "PowerShell") {
+			t.Fatalf("accepted unspecified or relative compiler driver %q: %v", path, err)
+		}
+	}
+}
+
+func TestHybridCompilerInput(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("uses a POSIX shell to inspect the compiler process input")
+	}
+	dir := t.TempDir()
+	driver := filepath.Join(dir, "pwsh")
+	const capture = `#!/bin/sh
+cat > input.json
+printf 'javac\njar\nd8\ndone\n'
+`
+	if err := os.WriteFile(driver, []byte(capture), 0700); err != nil {
+		t.Fatal(err)
+	}
+	p := &project{
+		pwsh: driver, java: dir, tools: dir, platform: filepath.Join(dir, "android.jar"),
+		sources:   []string{filepath.Join(dir, "Receiver.java")},
+		libraries: []string{"private-library"}, key: "private-key", alias: "private-alias",
+		signing: &Signing{KeyPath: "private-key", Alias: "private-alias", Password: "private-password"},
+	}
+	r := run{project: p, dir: dir}
+	if err := r.compileDex(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	data, err := os.ReadFile(filepath.Join(dir, "input.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var input map[string]json.RawMessage
+	if strings.Contains(string(data), "private-") || json.Unmarshal(data, &input) != nil {
+		t.Fatal("private or malformed compiler input")
+	}
+	for _, name := range []string{"javac", "jar", "java", "d8", "platform", "sources", "sourceOnly"} {
+		if _, ok := input[name]; !ok {
+			t.Fatalf("compiler input missing %s", name)
+		}
+		delete(input, name)
+	}
+	if len(input) != 0 {
+		t.Fatal("unexpected fields in compiler input")
 	}
 }
 

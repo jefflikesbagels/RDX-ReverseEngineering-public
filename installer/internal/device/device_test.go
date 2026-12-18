@@ -180,3 +180,22 @@ func TestInvalidPaths(t *testing.T) {
 		t.Fatal("accepted empty APK path")
 	}
 }
+
+func TestRedactedT400Observation(t *testing.T) {
+	data := reference()
+	data["shell getprop ro.product.brand"] = "secret " + testSerial
+	data["shell getprop ro.build.id"] = "ABC\u202edef"
+	data["shell wm size"] += "\r\nOverride size: 1920x720"
+	data[packagesQuery] += "\npackage:unrelated.app"
+	s, err := fake(t, data).inspect()
+	if err != nil || s.Compatible {
+		t.Fatalf("unexpected result: %v", err)
+	}
+	b, err := json.Marshal(s.Profile)
+	if err != nil || strings.Contains(string(b), testSerial) || strings.Contains(string(b), "ABC") || strings.Contains(string(b), "unrelated") {
+		t.Fatalf("profile leak: %s", b)
+	}
+	if len(s.Profile.Properties) != 8 || len(s.Profile.Packages) != 2 || s.Profile.Screen != "Physical size: 1920x720 / Override size: 1920x720" {
+		t.Fatalf("unexpected profile: %+v", s.Profile)
+	}
+}

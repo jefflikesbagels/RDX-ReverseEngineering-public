@@ -7,12 +7,14 @@
 }:
 let
   inherit (pkgs) lib;
+  tools = import ./nix-tools.nix { inherit pkgs; };
+  scripts = map (name: "installer/" + name) tools.scripts;
   diagnostic = "downloads/headunit-diagnostics-0.1.0.apk";
   diagnosticHash = "6727ea2dbbd93f19e477dc9467573adfce50a9081c1b889be771c31e03718473";
 in
 pkgs.buildGoModule {
   pname = "hackura-desktop";
-  version = "0.5.0";
+  version = "0.6.0";
 
   # Preserve the relative paths for the local Go module and go:generate.
   # Do not copy local APKs, user kits, signing material or build outputs into Nix.
@@ -45,6 +47,7 @@ pkgs.buildGoModule {
           type == "regular" && (
             (lib.hasSuffix ".go" rel && lib.hasPrefix "installer/" rel)
             || (lib.hasPrefix "receiver/" rel && (lib.hasSuffix ".java" rel || lib.hasSuffix ".xml" rel))
+            || builtins.elem rel scripts
             || builtins.elem rel [
               "PUBLIC-MANIFEST.json"
               diagnostic
@@ -65,6 +68,7 @@ pkgs.buildGoModule {
           );
     };
 
+  inherit (tools) ldflags;
   modRoot = "installer/desktop";
   # Cache only the external modules. The local replace directive resolves to
   # the included Go engine, so editing it does not change the dependency hash.
@@ -93,7 +97,7 @@ pkgs.buildGoModule {
     install -Dm644 brand/icon.png "$out/share/icons/hicolor/256x256/apps/hackura-desktop.png"
   '';
   preFixup = ''
-    gappsWrapperArgs+=(--suffix PATH : "${lib.makeBinPath [ pkgs.android-tools pkgs.libsecret ]}")
+    gappsWrapperArgs+=(${tools.wrapperArgs} --suffix PATH : "${lib.makeBinPath [ pkgs.libsecret ]}")
   '';
 
   doInstallCheck = true;

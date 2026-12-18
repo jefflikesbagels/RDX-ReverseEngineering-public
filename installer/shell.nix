@@ -4,19 +4,9 @@
 let
   pkgs = import nixpkgs {
     overlays = [ ];
-    config = {
-      allowUnfree = true;
-      android_sdk.accept_license = true;
-    };
+    config = { };
   };
-
-  android = pkgs.androidenv.composeAndroidPackages {
-    platformVersions = [ "33" ];
-    buildToolsVersions = [ "32.0.0" ];
-    includeCmake = false;
-    includeEmulator = false;
-    includeNDK = false;
-  };
+  sdk = import ./sdk.nix { inherit nixpkgs; };
 in
 pkgs.mkShell rec {
   packages = [
@@ -25,12 +15,13 @@ pkgs.mkShell rec {
     pkgs.gtk3
     pkgs.webkitgtk_4_1
     pkgs.xdg-utils
+    pkgs.powershell
     pkgs.temurin-bin-17
-    android.androidsdk
+    sdk
   ];
 
   JAVA_HOME = "${pkgs.temurin-bin-17}";
-  ANDROID_HOME = "${android.androidsdk}/libexec/android-sdk";
+  ANDROID_HOME = "${sdk}/libexec/android-sdk";
   ANDROID_SDK_ROOT = ANDROID_HOME;
 
   shellHook = ''

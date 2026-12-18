@@ -13,9 +13,16 @@ import (
 	"strings"
 )
 
-// Both vendors ship archives with one extra directory level. Only write new
-// regular files to the private staging directory. Never recreate links.
-func extract(ctx context.Context, f *os.File, dest string, isTar bool) error {
+type archiveLayout int
+
+const (
+	wrapped archiveLayout = iota // Java and Android archives have a parent directory.
+	flat                         // PowerShell archives place pwsh at the root.
+)
+
+// Only write new regular files to the private staging directory. Never
+// recreate links or infer a layout from untrusted filenames.
+func extract(ctx context.Context, f *os.File, dest string, isTar bool, layout archiveLayout) error {
 	remaining := int64(1 << 30)
 	write := func(name string, mode fs.FileMode, src io.Reader) error {
 		if err := ctx.Err(); err != nil {
@@ -24,8 +31,11 @@ func extract(ctx context.Context, f *os.File, dest string, isTar bool) error {
 		if !mode.IsRegular() || !fs.ValidPath(name) || strings.ContainsAny(name, "\\:") {
 			return errors.New("invalid path or file type in tool archive")
 		}
-		_, rel, ok := strings.Cut(name, "/")
-		if !ok || !filepath.IsLocal(rel) {
+		rel := name
+		if layout == wrapped {
+			_, rel, _ = strings.Cut(name, "/")
+		}
+		if rel == "." || !filepath.IsLocal(rel) {
 			return errors.New("unexpected layout in tool archive")
 		}
 		path := filepath.Join(dest, filepath.FromSlash(rel))

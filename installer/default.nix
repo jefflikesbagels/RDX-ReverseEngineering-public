@@ -5,11 +5,14 @@
     overlays = [ ];
   },
 }:
+let
+  tools = import ./nix-tools.nix { inherit pkgs; };
+in
 pkgs.buildGoModule {
   pname = "hackura-installer";
-  version = "0.5.0";
+  version = "0.6.0";
 
-  # Only copy Go sources and the embedded interface into the world-readable store.
+  # Only copy Go sources, reviewed scripts and the embedded interface into the world-readable store.
   src = builtins.path {
     name = "hackura-installer-src";
     path = ./.;
@@ -23,6 +26,7 @@ pkgs.buildGoModule {
       else
         type == "regular" && (
           pkgs.lib.hasSuffix ".go" rel
+          || builtins.elem rel tools.scripts
           || builtins.elem rel [
             "go.mod"
             "internal/gui/assets/index.html"
@@ -32,10 +36,16 @@ pkgs.buildGoModule {
         );
   };
 
+  inherit (tools) ldflags;
+  nativeBuildInputs = [ pkgs.makeWrapper ];
   vendorHash = null;
   env.CGO_ENABLED = "0";
   postInstall = ''
     mv "$out/bin/installer" "$out/bin/hackura"
+  '';
+
+  postFixup = ''
+    wrapProgram "$out/bin/hackura" ${tools.wrapperArgs}
   '';
 
   meta = {

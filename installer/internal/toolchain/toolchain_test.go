@@ -46,7 +46,7 @@ func TestIndependentDiscovery(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(jdk, "release"), []byte("JAVA_VERSION=\"17.0.1\"\r\n"), 0600); err != nil {
 		t.Fatal(err)
 	}
-	if d := Discover(root); d != (Tools{jdk, sdk, sdkADB(sdk)}) {
+	if d := Discover(root); d.JavaHome != jdk || d.SDK != sdk || d.ADB != sdkADB(sdk) {
 		t.Fatalf("complete SDK: %+v", d)
 	}
 	if err := os.WriteFile(filepath.Join(jdk, "release"), []byte("JAVA_VERSION=\"21.0.1\"\n"), 0600); err != nil {
@@ -84,6 +84,7 @@ func TestManagedDiscoveryIgnoresWorkingDirectory(t *testing.T) {
 	}
 	stub(t, filepath.Join(sdk, "platforms", "android-33", "android.jar"))
 	stub(t, sdkADB(sdk))
+	stub(t, executable("pwsh"))
 	// Even if relative PATH lookup is enabled, reject it before resolving
 	// links that would otherwise turn the relative JDK into an absolute one.
 	if runtime.GOOS != "windows" {
@@ -98,7 +99,7 @@ func TestManagedDiscoveryIgnoresWorkingDirectory(t *testing.T) {
 	t.Setenv("ANDROID_SDK_ROOT", sdk)
 	for _, project := range []string{"", "."} {
 		d := Discover(project)
-		for _, tool := range []string{d.JavaHome, d.SDK, d.ADB} {
+		for _, tool := range []string{d.JavaHome, d.SDK, d.ADB, d.PowerShell} {
 			if tool != "" && (!filepath.IsAbs(tool) || strings.HasPrefix(tool, root+string(os.PathSeparator))) {
 				t.Fatalf("Discover(%q) selected local tool %s", project, tool)
 			}
@@ -151,14 +152,16 @@ func TestZIPPaths(t *testing.T) {
 			if err = z.Close(); err != nil {
 				t.Fatal(err)
 			}
-			dest := t.TempDir()
-			err = extract(context.Background(), f, dest, false)
-			if name == "tools/bin/sdkmanager" {
-				if err != nil || !available(filepath.Join(dest, "bin", "sdkmanager"), true) {
-					t.Fatalf("regular file not extracted: %v", err)
+			for layout, expected := range map[archiveLayout]string{wrapped: "bin/sdkmanager", flat: "tools/bin/sdkmanager"} {
+				dest := t.TempDir()
+				err = extract(context.Background(), f, dest, false, layout)
+				if name == "tools/bin/sdkmanager" {
+					if err != nil || !available(filepath.Join(dest, expected), true) {
+						t.Fatalf("regular file not extracted: %v", err)
+					}
+				} else if err == nil {
+					t.Fatal("unsafe entry accepted")
 				}
-			} else if err == nil {
-				t.Fatal("unsafe entry accepted")
 			}
 		})
 	}
@@ -184,18 +187,20 @@ func TestTARSkipsLinks(t *testing.T) {
 	if err = gz.Close(); err != nil {
 		t.Fatal(err)
 	}
-	if _, err = f.Seek(0, io.SeekStart); err != nil {
-		t.Fatal(err)
-	}
-	dest := t.TempDir()
-	if err = extract(context.Background(), f, dest, true); err != nil {
-		t.Fatal(err)
-	}
-	if st, err := os.Lstat(filepath.Join(dest, "bin")); err != nil || !st.IsDir() {
-		t.Fatal("link was recreated")
-	}
-	if !available(filepath.Join(dest, "bin", "java"), true) {
-		t.Error("missing regular file")
+	for layout, expected := range map[archiveLayout]string{wrapped: "bin", flat: "jdk/bin"} {
+		if _, err = f.Seek(0, io.SeekStart); err != nil {
+			t.Fatal(err)
+		}
+		dest := t.TempDir()
+		if err = extract(context.Background(), f, dest, true, layout); err != nil {
+			t.Fatal(err)
+		}
+		if st, err := os.Lstat(filepath.Join(dest, expected)); err != nil || !st.IsDir() {
+			t.Fatal("link was recreated")
+		}
+		if !available(filepath.Join(dest, expected, "java"), true) {
+			t.Error("missing regular file")
+		}
 	}
 }
 

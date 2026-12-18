@@ -11,7 +11,7 @@ import (
 )
 
 type Tools struct {
-	JavaHome, SDK, ADB string
+	JavaHome, SDK, ADB, PowerShell string
 }
 
 func executable(name string) string {
@@ -157,8 +157,10 @@ func Discover(root string) Tools {
 			java = append(java, filepath.Join(cache, "hackura", "jdk17"))
 			sdks = append(sdks, filepath.Join(cache, "hackura", "sdk"))
 		}
+	} else if sdk := cachedNixSDK(nixSDKRoot()); sdk != "" {
+		sdks = append(sdks, sdk)
 	}
-	tools := Tools{JavaHome: first(java, jdk17), SDK: first(sdks, sdkReady)}
+	tools := Tools{JavaHome: first(java, jdk17), SDK: first(sdks, sdkReady), PowerShell: findPowerShell()}
 	adb = append([]string{sdkADB(tools.SDK)}, adb...)
 	for _, sdk := range sdks {
 		adb = append(adb, sdkADB(sdk))

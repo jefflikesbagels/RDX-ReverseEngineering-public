@@ -25,13 +25,14 @@ type Signing struct {
 
 type Config struct {
 	Root, JavaHome, SDK string
+	PowerShell          string // Absolute path from tool discovery. Empty selects the native compiler driver.
 	Diagnostic          bool
 	Signing             *Signing `json:"-"` // nil retains the CLI's environment-based signing
 }
 
 type project struct {
 	root, source, manifest, name, version, label, artifact string
-	java, tools, platform                                  string
+	java, tools, platform, pwsh                            string
 	sources, libraries                                     []string
 	diagnostic, sourceOnly                                 bool
 	key, alias, passwordEnv                                string
@@ -69,6 +70,9 @@ func (c Config) prepareInputs(ctx context.Context, sourceOnly bool) (*project, e
 	if c.Root == "" || c.JavaHome == "" || c.SDK == "" {
 		return nil, errors.New("select a project and set JAVA_HOME and ANDROID_HOME (or ANDROID_SDK_ROOT)")
 	}
+	if c.PowerShell != "" && !filepath.IsAbs(c.PowerShell) {
+		return nil, errors.New("use an absolute path to PowerShell 7")
+	}
 	for _, path := range []*string{&c.Root, &c.JavaHome, &c.SDK} {
 		abs, err := filepath.Abs(*path)
 		if err != nil {
@@ -78,6 +82,7 @@ func (c Config) prepareInputs(ctx context.Context, sourceOnly bool) (*project, e
 	}
 	p := &project{
 		root: c.Root, diagnostic: c.Diagnostic, signing: c.Signing, sourceOnly: sourceOnly,
+		pwsh:     c.PowerShell,
 		java:     filepath.Join(c.JavaHome, "bin"),
 		tools:    filepath.Join(c.SDK, "build-tools", "32.0.0"),
 		platform: filepath.Join(c.SDK, "platforms", "android-33", "android.jar"),
@@ -85,6 +90,9 @@ func (c Config) prepareInputs(ctx context.Context, sourceOnly bool) (*project, e
 	required := []string{
 		executable(p.java, "javac"), executable(p.java, "java"), executable(p.java, "jar"),
 		executable(p.tools, "aapt"), filepath.Join(p.tools, "lib", "d8.jar"), p.platform,
+	}
+	if p.pwsh != "" {
+		required = append(required, p.pwsh)
 	}
 	if !sourceOnly {
 		required = append(required, executable(p.java, "keytool"), executable(p.tools, "zipalign"), filepath.Join(p.tools, "lib", "apksigner.jar"))

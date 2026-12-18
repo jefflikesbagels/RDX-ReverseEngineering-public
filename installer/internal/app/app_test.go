@@ -305,3 +305,50 @@ func TestADBSetupReviewOnlyCoversConnectionTools(t *testing.T) {
 	}
 	f.writes("")
 }
+
+func TestT400ReportWithSimulatedUnit(t *testing.T) {
+	path, err := exec.LookPath("pwsh")
+	if err != nil {
+		t.Skip("requires PowerShell 7")
+	}
+	f := newFixture(t)
+	t.Setenv("PATH", os.Getenv("PATH")+string(os.PathListSeparator)+filepath.Dir(path))
+	t.Setenv("FIXTURE_API", "23")
+	r, err := f.run("compat", "")
+	if err == nil || r.Ticket != "" || r.Car == nil || r.Car.Compatible || r.Comparison == nil || r.Comparison.Mismatches != 1 || r.Report == "" {
+		t.Fatalf("expected saved mismatch, got %+v, %v", r, err)
+	}
+	b, err := os.ReadFile(r.Report)
+	if err != nil || !json.Valid(b) || strings.Contains(string(b), "TEST-PRIVATE") || !strings.Contains(string(b), "comparison") || !strings.Contains(string(b), "ro.build.version.sdk") {
+		t.Fatalf("unexpected comparison: %s %v", b, err)
+	}
+	f.writes("")
+}
+
+func TestHybridSetupScope(t *testing.T) {
+	f := newFixture(t)
+	t.Setenv("XDG_CACHE_HOME", t.TempDir())
+	f.write(filepath.Join(f.root, "pwsh"), []byte("not invoked during discovery"))
+	t.Setenv("PATH", os.Getenv("PATH")+string(os.PathListSeparator)+f.root)
+	for _, scope := range []string{"setup-check", "setup-powershell"} {
+		r, err := f.run(scope, "")
+		if err != nil || r.Ticket == "" || !strings.Contains(r.Summary, "PowerShell 7") || strings.Contains(r.Summary, "JDK") || strings.Contains(r.Summary, "SDK license") != (scope == "setup-check") {
+			t.Fatalf("bad scope %s: %+v %v", scope, r, err)
+		}
+		if _, err = f.run("cancel", r.Ticket); err != nil {
+			t.Fatal(err)
+		}
+		if _, err = f.run("confirm", r.Ticket); err == nil {
+			t.Fatal("cancelled ticket reused")
+		}
+		r, err = f.run(scope, "")
+		if err != nil {
+			t.Fatal(err)
+		}
+		ok, err := f.run("confirm", r.Ticket)
+		if err != nil || ok.Tools == nil || ok.Tools.PowerShell == "" || ok.Tools.ADB == "" {
+			t.Fatalf("unexpected setup result: %+v, %v", ok, err)
+		}
+	}
+	f.writes("")
+}

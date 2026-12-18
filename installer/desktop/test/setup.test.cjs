@@ -7,8 +7,9 @@ const {join} = require('node:path');
 const vm = require('node:vm');
 
 const source = readFileSync(join(__dirname, '../assets/app.js'), 'utf8');
-const adb = {ADB: 'adb', JavaHome: '', SDK: ''};
-const complete = {...adb, JavaHome: 'jdk', SDK: 'sdk'};
+const usbOnly = {ADB: 'adb', JavaHome: '', SDK: '', PowerShell: ''};
+const checkTools = {...usbOnly, PowerShell: 'pwsh'};
+const complete = {...checkTools, JavaHome: 'jdk', SDK: 'sdk'};
 const receiver = {package: 'com.rdx.fullscreen.usbhelper', path: 'build/receiver.apk', sha256: 'a'.repeat(64)};
 const incomplete = {source: true, ready: false, version: '1.0', missing: ['Receiver assets (assets/)', 'Libraries (libs/<abi>/)']};
 const ready = {...incomplete, ready: true, missing: []};
@@ -17,9 +18,9 @@ const input = 'synthetic test input';
 // Run the packaged wizard logic with a local stand-in for Wails. No browser,
 // SDK download, signed APK, USB device or network access is required.
 async function wizard({
-  tools = {...adb, ADB: ''}, nix = false, answers = [], fullResult = complete,
+  tools = {...usbOnly, ADB: ''}, nix = false, nixSDKAvailable = false, answers = [], fullResult = complete,
   project = incomplete, buildErrors = [], reviewHash = receiver.sha256,
-  installed = false, keyMode = 'none', unlocked = false, identityReplies = [],
+  installed = false, keyMode = 'none', unlocked = false, identityReplies = [], checkReply, reports = [],
 } = {}) {
   const calls = [], prompts = [], nodes = {};
   const car = {compatible: true, model: 'TestUnit', api: 22, hackura: installed};
@@ -48,7 +49,7 @@ async function wizard({
   };
   let pending;
   const Installer = {
-    Settings: () => ({nix, home: 'workspace', root: 'workspace', project, keyMode, unlocked}),
+    Settings: () => ({nix, nixSDKAvailable, home: 'workspace', root: 'workspace', project, keyMode, unlocked}),
     Identity(action, password, alias, passphrase) {
       calls.push('Identity.' + action);
       const usePassphrase = ['save', 'unlock', 'backup', 'restore'].includes(action);
@@ -68,7 +69,7 @@ async function wizard({
       calls.push(action);
       switch (action) {
         case 'doctor': return {result: {tools}};
-        case 'setup-adb': case 'setup': case 'install':
+        case 'setup-adb': case 'setup-powershell': case 'setup-check': case 'setup': case 'install':
           assert.equal(pending, undefined);
           pending = {action, ticket: action + '-review-' + calls.length};
           if (action === 'install') {
@@ -80,7 +81,8 @@ async function wizard({
           assert.ok(pending);
           assert.equal(ticket, pending.ticket);
           if (action === 'confirm' && pending.action === 'setup') tools = fullResult;
-          if (action === 'confirm' && pending.action === 'setup-adb') tools = adb;
+          if (action === 'confirm' && ['setup-adb', 'setup-check'].includes(pending.action)) tools = {...tools, ADB: 'adb'};
+          if (action === 'confirm' && ['setup-powershell', 'setup-check'].includes(pending.action)) tools = {...tools, PowerShell: 'pwsh'};
           pending = undefined;
           return {result: {tools}};
         case 'verify':
@@ -89,29 +91,29 @@ async function wizard({
         case 'compile': case 'build': {
           assert.ok(project.source);
           assert.equal(action, project.ready ? 'build' : 'compile');
-          assert.ok(tools.JavaHome && tools.SDK);
+          assert.ok(tools.JavaHome && tools.SDK && tools.PowerShell);
           assert.equal(target, 'hackura');
           const error = buildErrors.shift();
           if (error) return {result: {}, error};
           if (action === 'compile') return {result: {summary: 'Compiled the included source.'}};
           return {result: {apk: {...receiver}}};
         }
-        case 'check': return {result: {tools, car}};
-        case 'compat': return {result: {car, report: 'report.json'}};
+        case 'check': return checkReply || {result: {tools, car}};
+        case 'compat': return reports.shift() || {result: {car, report: 'report.json'}};
         default: assert.fail('Unexpected operation ' + action);
       }
     },
   };
   const window = {go: {main: {Installer}}, runtime: {EventsOn() {}}, addEventListener() {}};
   const document = {getElementById: element, addEventListener() {}};
-  const ui = vm.runInNewContext(source + '\n({start, showStep, act, now})', {window, document});
+  const ui = vm.runInNewContext(source + '\n({start, showStep, act, now, render})', {window, document});
   await ui.start();
   function click(key) {
     const html = nodes.page.innerHTML + nodes.actions.innerHTML;
     const button = html.match(new RegExp('<button[^>]*data-action="' + key + '"[^>]*>'));
     assert.ok(button, 'Missing button ' + key);
     assert.doesNotMatch(button[0], /\bdisabled\b/);
-    return ui.act(key);
+    return ui.act(key).catch(error => { ui.render(); throw error; });
   }
   return {...ui, click, calls, prompts, nodes};
 }
@@ -124,7 +126,7 @@ async function receiverWizard(options) {
   return ui;
 }
 
-test('initial public setup offers only ADB, and cached ADB suppresses the prompt', async () => {
+test('initial setup offers ADB and PowerShell, then reuses both without prompting', async () => {
   const ui = await wizard({answers: ['agree']});
   await ui.act('next');
   assert.match(ui.prompts[0], /Android SDK terms/);
@@ -133,8 +135,10 @@ test('initial public setup offers only ADB, and cached ADB suppresses the prompt
   assert.doesNotMatch(ui.nodes.page.innerHTML, /data-action="(kit|legacy|restore|backup)"/);
   assertNoImports(ui);
   await ui.act('prepare'); // A stale full-setup action cannot request the SDK either.
-  assert.deepEqual(ui.calls, ['doctor', 'agree', 'setup-adb', 'confirm']);
-  assert.equal(ui.now.tools.ADB, adb.ADB);
+  assert.match(ui.prompts[0], /PowerShell 7/);
+  assert.deepEqual(ui.calls, ['doctor', 'agree', 'setup-check', 'confirm']);
+  assert.equal(ui.now.tools.ADB, usbOnly.ADB);
+  assert.equal(ui.now.tools.PowerShell, checkTools.PowerShell);
   assert.equal(ui.now.tools.JavaHome, '');
   await ui.showStep(0);
   await ui.act('next');
@@ -155,8 +159,8 @@ test('declining leaves the connection blocked and permits an explicit retry', as
   assert.deepEqual(ui.calls, ['doctor', 'decline']);
   assert.match(ui.nodes.actions.innerHTML, /data-action="next"[^>]*disabled/);
   await ui.act('setup');
-  assert.deepEqual(ui.calls.slice(-3), ['agree', 'setup-adb', 'confirm']);
-  assert.equal(ui.now.tools.ADB, adb.ADB);
+  assert.deepEqual(ui.calls.slice(-3), ['agree', 'setup-check', 'confirm']);
+  assert.equal(ui.now.tools.ADB, usbOnly.ADB);
   assert.doesNotMatch(ui.nodes.actions.innerHTML, /data-action="next"[^>]*disabled/);
 });
 
@@ -169,7 +173,112 @@ test('Try Diagnostics and bundled verification do not require any tools', async 
   assert.deepEqual(ui.calls, ['verify', 'verify']);
 });
 
-test('NixOS never starts external tool downloads', async () => {
+test('USB-only setup skips PowerShell and leaves basic Diagnostics available offline', async () => {
+  const ui = await wizard({answers: ['cancel', 'agree']});
+  await ui.click('next');
+  await ui.click('usb-only');
+  assert.deepEqual(ui.calls, ['doctor', 'decline', 'agree', 'setup-adb', 'confirm']);
+  assert.doesNotMatch(ui.prompts[1], /PowerShell|JDK/);
+  for (const action of ['next', 'connect', 'compat']) await ui.click(action);
+  assert.match(ui.nodes.page.innerHTML, /private basic report/);
+  await ui.click('next');
+  await ui.click('verify');
+  assert.deepEqual(ui.calls.slice(-4), ['doctor', 'check', 'compat', 'verify']);
+});
+
+test('an existing ADB needs only PowerShell for detailed reports', async () => {
+  const ui = await wizard({tools: usbOnly, answers: ['agree']});
+  await ui.click('next');
+  assert.match(ui.prompts[0], /PowerShell 7/);
+  assert.doesNotMatch(ui.prompts[0], /Platform-Tools|SDK terms|JDK/);
+  assert.deepEqual(ui.calls, ['doctor', 'agree', 'setup-powershell', 'confirm']);
+  assert.equal(ui.now.tools.PowerShell, checkTools.PowerShell);
+});
+
+test('a public source check requests all missing build tools after skipping PowerShell', async () => {
+  const ui = await wizard({tools: usbOnly, answers: ['cancel', 'agree', 'agree']});
+  await ui.click('next');
+  await ui.click('build');
+  assert.match(ui.prompts[2], /PowerShell 7/);
+  assert.match(ui.prompts[2], /JDK.*17/);
+  assert.match(ui.prompts[2], /Android SDK 33/);
+  assert.deepEqual(ui.calls.slice(-4), ['agree', 'setup', 'confirm', 'compile']);
+  assertCompileOnly(ui);
+});
+
+test('packaged NixOS requests consent for its pinned SDK only when compiling', async () => {
+  const ui = await wizard({
+    nix: true, nixSDKAvailable: true, tools: {...complete, SDK: ''}, answers: ['agree', 'cancel', 'agree', 'agree'],
+  });
+  await ui.click('next');
+  assert.deepEqual(ui.calls, ['doctor']);
+  await ui.click('build');
+  assert.match(ui.prompts[1], /Nix will prepare/);
+  assert.match(ui.prompts[1], /Android SDK terms/);
+  assert.doesNotMatch(ui.prompts[1], /Platform-Tools|PowerShell|JDK/);
+  assert.ok(!ui.calls.includes('setup'));
+  await ui.click('build');
+  assert.deepEqual(ui.calls.slice(-4), ['agree', 'setup', 'confirm', 'compile']);
+  assertCompileOnly(ui);
+});
+
+test('first profile mismatch can export a private comparison but cannot continue', async () => {
+  const car = {compatible: false, issues: ['API mismatch']};
+  const comparison = {
+    profile: 'Test <profile>', match: false, mismatches: 1,
+    items: [
+      {item: 'ro.build.version.sdk', car: '23', tested: '22', ok: false},
+      {item: 'unknown <item>', car: '<b>value</b>', tested: '<script>', ok: true},
+    ],
+  };
+  const ui = await wizard({
+    tools: checkTools, checkReply: {result: {car}, error: 'Profile mismatch'},
+    reports: [
+      {result: {car, comparison, report: 'private<report>.json'}, error: 'Profile mismatch'},
+      {result: {}, error: 'USB disconnected'},
+    ],
+  });
+  await ui.click('next');
+  await ui.click('next');
+  await assert.rejects(ui.click('connect'), /Profile mismatch/);
+  assert.equal(ui.now.step, 3);
+  await assert.rejects(ui.click('compat'), /Profile mismatch/);
+  const html = ui.nodes.page.innerHTML;
+  assert.match(html, /<details open>/);
+  assert.match(html, /private&lt;report&gt;\.json/);
+  assert.match(html, /Android API.*23.*22.*Mismatch/);
+  assert.match(html, /&lt;profile&gt;/);
+  assert.doesNotMatch(html, /<profile>|<item>|<b>value|<script>|<report>/);
+  assert.match(ui.nodes.actions.innerHTML, /data-action="next"[^>]*disabled/);
+  await ui.act('next');
+  assert.equal(ui.now.step, 3);
+  await assert.rejects(ui.click('compat'), /USB disconnected/);
+  assert.equal(ui.now.step, 2);
+  assert.equal(ui.now.report, '');
+  assert.equal(ui.now.comparison, null);
+  assert.equal(ui.now.car, null);
+});
+
+test('a failed report retry clears a previous match and blocks review', async () => {
+  const car = {compatible: true};
+  const comparison = {profile: 'Test', match: true, items: []};
+  const ui = await wizard({
+    tools: checkTools,
+    reports: [
+      {result: {car, comparison, report: 'first.json'}},
+      {result: {car}, error: 'PowerShell failed'},
+    ],
+  });
+  for (const action of ['next', 'next', 'connect', 'compat']) await ui.click(action);
+  assert.match(ui.nodes.page.innerHTML, /All checks match/);
+  await assert.rejects(ui.click('compat'), /PowerShell failed/);
+  assert.equal(ui.now.report, '');
+  assert.equal(ui.now.comparison, null);
+  assert.doesNotMatch(ui.nodes.page.innerHTML, /All checks match|Saved a private T400/);
+  assert.match(ui.nodes.actions.innerHTML, /data-action="next"[^>]*disabled/);
+});
+
+test('NixOS without the packaged toolchain never starts generic binary downloads', async () => {
   const ui = await wizard({nix: true, answers: ['agree']});
   await ui.showStep(1);
   assert.deepEqual(ui.calls, ['doctor']);
@@ -180,7 +289,7 @@ test('NixOS never starts external tool downloads', async () => {
 });
 
 test('preparing a receiver with ADB already present is opt-in', async () => {
-  const ui = await wizard({tools: adb, project: ready, answers: ['agree']});
+  const ui = await wizard({tools: checkTools, project: ready, answers: ['agree']});
   await ui.showStep(1);
   assert.deepEqual(ui.calls, ['doctor']);
   await ui.act('prepare');
@@ -214,7 +323,7 @@ function assertCompileOnly(ui) {
 }
 
 test('Build Hackura on Computer offers a local compile without a connected head unit', async () => {
-  const ui = await wizard({tools: adb, answers: ['agree', 'agree']});
+  const ui = await wizard({tools: checkTools, answers: ['agree', 'agree']});
   await ui.click('next');
   assert.match(ui.nodes.page.innerHTML, /Build Hackura/);
   await ui.click('build');
@@ -228,7 +337,7 @@ test('Build Hackura on Computer offers a local compile without a connected head 
 });
 
 test('declining either the compile warning or SDK terms prevents downloads and compilation', async () => {
-  const ui = await wizard({tools: adb, answers: ['cancel', 'agree', 'cancel']});
+  const ui = await wizard({tools: checkTools, answers: ['cancel', 'agree', 'cancel']});
   await ui.click('next');
   await ui.click('build');
   assert.deepEqual(ui.calls, ['doctor', 'decline']);
@@ -260,7 +369,7 @@ test('a compile error leaves the user on the same page without an installation o
 });
 
 test('the public bundle can back up an existing key without offering recovery', async () => {
-  const ui = await wizard({tools: adb, keyMode: 'system', unlocked: true, answers: ['agree']});
+  const ui = await wizard({tools: checkTools, keyMode: 'system', unlocked: true, answers: ['agree']});
   await ui.click('next');
   assert.doesNotMatch(ui.nodes.page.innerHTML, /data-action="(kit|legacy|restore)"/);
   await ui.click('backup');
@@ -276,7 +385,7 @@ test('a complete project alone cannot start a build without a checked head unit'
 });
 
 test('a signed build opens review automatically and cancelling permits a fresh review', async () => {
-  const ui = await receiverWizard({tools: adb, answers: ['cancel', 'agree']});
+  const ui = await receiverWizard({tools: checkTools, answers: ['cancel', 'agree']});
   await ui.click('build');
   assert.equal(ui.now.package, null);
   assert.ok(!ui.calls.includes('build') && !ui.calls.includes('confirm') && !ui.calls.includes('Identity.prepare'));
@@ -391,7 +500,7 @@ test('a changed receiver digest cancels review before the user can install', asy
 });
 
 test('incomplete tool setup blocks a receiver build', async () => {
-  const ui = await receiverWizard({tools: adb, answers: ['agree'], fullResult: adb});
+  const ui = await receiverWizard({tools: checkTools, answers: ['agree'], fullResult: checkTools});
   await assert.rejects(ui.click('build'), /tools are still missing/i);
   assert.deepEqual(ui.calls.slice(-3), ['agree', 'setup', 'confirm']);
   assert.equal(ui.now.package, null);

@@ -16,6 +16,10 @@ import (
 )
 
 func (d download) install(ctx context.Context, dest string, log func(string)) error {
+	return d.installArchive(ctx, dest, wrapped, log)
+}
+
+func (d download) installArchive(ctx context.Context, dest string, layout archiveLayout, log func(string)) error {
 	client := &http.Client{Timeout: 15 * time.Minute, CheckRedirect: func(req *http.Request, via []*http.Request) error {
 		if req.URL.Scheme != "https" || len(via) > 8 {
 			return errors.New("invalid download redirect")
@@ -26,7 +30,7 @@ func (d download) install(ctx context.Context, dest string, log func(string)) er
 		return err
 	}
 	for attempt := 1; ; attempt++ {
-		retry, err := d.attempt(ctx, client, dest, log)
+		retry, err := d.attempt(ctx, client, dest, layout, log)
 		if ctx.Err() != nil {
 			return ctx.Err()
 		}
@@ -50,7 +54,7 @@ func transient(err error) bool {
 
 // Each attempt uses a fresh file. Never retry invalid archives or extract
 // anything before verifying the digest of the full download.
-func (d download) attempt(ctx context.Context, client *http.Client, dest string, log func(string)) (bool, error) {
+func (d download) attempt(ctx context.Context, client *http.Client, dest string, layout archiveLayout, log func(string)) (bool, error) {
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, d.url, nil)
 	if err != nil || req.URL.Scheme != "https" {
 		return false, errors.New("invalid HTTPS download URL")
@@ -79,7 +83,7 @@ func (d download) attempt(ctx context.Context, client *http.Client, dest string,
 		return false, err
 	}
 	log("Checksum verified. Extracting files.")
-	return false, extract(ctx, f, dest, strings.HasSuffix(d.url, ".tar.gz"))
+	return false, extract(ctx, f, dest, strings.HasSuffix(d.url, ".tar.gz"), layout)
 }
 
 // Report every 10% or 8 MiB for a server that omits Content-Length.

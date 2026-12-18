@@ -88,11 +88,11 @@ function showUnit(c) {
 function render(r,action) {
   if (r.tools) {
     const t=r.tools;
-    for (const [id,path] of [['java',t.JavaHome],['sdk',t.SDK],['adb',t.ADB]]) {
+    for (const [id,path] of [['java',t.JavaHome],['sdk',t.SDK],['adb',t.ADB],['powershell',t.PowerShell]]) {
       $(id).title=path||'Missing';
       $(id).className=path?'ok':'warn';
     }
-    $('setupLine').hidden=!!(t.JavaHome&&t.SDK&&t.ADB);
+    $('setupLine').hidden=!!(t.JavaHome&&t.SDK&&t.ADB&&t.PowerShell);
     done(1,$('setupLine').hidden);
   }
   if (r.defaultAPK) {
@@ -107,6 +107,10 @@ function render(r,action) {
     $('pkgHint').textContent='Verified · '+a.label+' · SHA-256 '+a.sha256.slice(0,16)+'…';
     $('pkgHint').className='good';
     activity(a.package+' · SHA-256 '+a.sha256);
+  }
+  if (r.comparison) {
+    activity('T400 profile • '+r.comparison.mismatches+' differences');
+    for(const f of r.comparison.items) if(!f.ok) activity(f.item+' — observed '+f.car+', expected '+f.tested);
   }
   if (r.report) activity('Saved to '+r.report);
   if(action==='devices'){

@@ -65,6 +65,12 @@ dialog{width:min(510px,90vw);max-height:90vh;border:0;border-radius:16px;backgro
 dialog::backdrop{background:#081e2870}dialog h2{font-size:22px;margin-bottom:10px}dialog p{font-size:14px}
 .downloads{padding-left:21px;font-size:14px;font-weight:600}
 .downloads li::marker{color:var(--accent)}
+.comparison{width:100%;table-layout:fixed;border-collapse:collapse;margin:10px 0;background:white}
+.comparison caption{padding-bottom:8px;text-align:left;overflow-wrap:anywhere}
+.comparison th,.comparison td{padding:8px;text-align:left;border-bottom:1px solid var(--line);overflow-wrap:anywhere}
+.comparison thead{background:#e9f1f0;color:#345458}
+.comparison th:last-child{width:100px}
+.comparison b.warn{padding:3px 5px;border-radius:6px}
 .extraTools{display:flex;align-items:flex-start;gap:12px;background:#f3f8f7;border:1px solid var(--line);border-radius:10px;padding:14px;margin:16px 0;cursor:pointer;font-weight:620}
 .extraTools input{flex:none;width:18px;height:18px;margin:2px 0;accent-color:var(--accent)}
 .extraTools small{display:block;font-weight:400;margin-top:3px;color:var(--muted)}

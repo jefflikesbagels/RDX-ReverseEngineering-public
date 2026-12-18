@@ -36,13 +36,14 @@ type Installer struct {
 }
 
 type Settings struct {
-	Version  string        `json:"version"`
-	Root     string        `json:"root"`
-	Home     string        `json:"home"`
-	Nix      bool          `json:"nix"`
-	Project  projectStatus `json:"project"`
-	KeyMode  string        `json:"keyMode"`
-	Unlocked bool          `json:"unlocked"`
+	NixSDKAvailable bool          `json:"nixSDKAvailable"`
+	Version         string        `json:"version"`
+	Root            string        `json:"root"`
+	Home            string        `json:"home"`
+	Nix             bool          `json:"nix"`
+	Project         projectStatus `json:"project"`
+	KeyMode         string        `json:"keyMode"`
+	Unlocked        bool          `json:"unlocked"`
 }
 
 type Response struct {
@@ -95,7 +96,7 @@ func (s *Installer) Settings() Settings {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	_, err := os.Stat("/etc/NIXOS")
-	return Settings{Version: app.Version, Root: s.root, Home: s.home, Nix: runtime.GOOS == "linux" && err == nil,
+	return Settings{NixSDKAvailable: toolchain.NixSDKAvailable(), Version: app.Version, Root: s.root, Home: s.home, Nix: runtime.GOOS == "linux" && err == nil,
 		Project: s.project(), KeyMode: s.keyMode(), Unlocked: s.owner != nil}
 }
 
@@ -178,7 +179,8 @@ func (s *Installer) Run(req app.Request) Response {
 	var err error
 	if req.Action == "compile" {
 		tools := toolchain.Discover("")
-		if err = build.CompileSource(ctx, s.root, tools.JavaHome, tools.SDK, log); err == nil {
+		log("Running the embedded T400 Java compiler with PowerShell 7")
+		if err = build.CompileSourceHybrid(ctx, s.root, tools.JavaHome, tools.SDK, tools.PowerShell, log); err == nil {
 			result.Summary = "Source build passed. No APK was created. Android Auto requires the missing projection runtime."
 		}
 	} else if req.Action == "build" {

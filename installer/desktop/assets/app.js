@@ -14,7 +14,7 @@ const note = (msg,kind='') => '<div class="note '+kind+'">'+msg+'</div>';
 const stepNames = ['Welcome','Computer','Connect','Compatibility','Application','Review','Finish'];
 const next = (label='Continue',key='next',disabled=false) => button(key,label+' '+icon('arrow'),'primary',disabled);
 const back = () => button('back','Back','back');
-const now = {step:0,manage:false,target:'diagnostic',car:null,tools:{},package:null,phones:[],report:'',review:null};
+const now = {step:0,manage:false,target:'diagnostic',car:null,tools:{},package:null,phones:[],report:'',comparison:null,review:null};
 let bridge, config, busy=false;
 const trail = [];
 function activity(line){
@@ -35,12 +35,15 @@ function title(name,desc) {
   return '<div class="overline">'+(now.manage?'Head unit':'Step '+(now.step+1)+' of 7')+'</div><h1 tabindex="-1">'+name+'</h1><p class="intro">'+desc+'</p>';
 }
 function tools(){
-  const items=[['cable','Android Debug Bridge','ADB']];
+  const items=[
+    ['cable','Android Debug Bridge','ADB','Connects your computer to the car.'],
+    ['shield','PowerShell 7','PowerShell','Compares the car with the T400 profile and runs source builds.']
+  ];
   if(config.project.ready)items.push(['laptop','JDK 17','JavaHome'],['box','Android SDK 33','SDK']);
-  return sheet(items.map(([symbol,name,field])=>{
+  return sheet(items.map(([symbol,name,field,hint])=>{
     const path=now.tools[field];
     const label=path?'Ready':path==null?'Checking…':field==='ADB'?'Missing':'Optional';
-    return row(symbol,name,path?text(path):field==='ADB'?'Connects your computer to the car.':'Used to build Hackura from source.','<span class="pill '+(path?'ok':'')+'">'+label+'</span>');
+    return row(symbol,name,path?text(path):hint||'Used to build Hackura from source.','<span class="pill '+(path?'ok':'')+'">'+label+'</span>');
   }).join(''));
 }
 function choices(){
@@ -51,8 +54,38 @@ function choices(){
 function showCar(){
   const c=now.car;
   if(!c)return note('Connect just the head unit and check it before making any changes.');
-  if(!c.compatible)return note('<b>Mismatch</b> · '+text((c.issues||[]).join(' · '))+'<br>Stop and restore your original USB mode.','warn');
-  return sheet(row('shield',text(c.model)+' · Android API '+c.api,'Hackura '+(c.hackura?'installed':'absent')+' · Diagnostics '+(c.diagnostic?'installed':'absent'),'<span class="pill ok">Match</span>'));
+  if(!c.compatible)return note('<b>Mismatch</b> · '+text((c.issues||[]).join(' · '))+'<br>Installation is blocked. Restore your original USB mode when finished.','warn');
+  return sheet(row('shield',text(c.model)+' · Android API '+text(c.api),'Hackura '+(c.hackura?'installed':'absent')+' · Diagnostics '+(c.diagnostic?'installed':'absent'),'<span class="pill ok">Match</span>'));
+}
+function clearReport(){
+  now.report='';
+  now.comparison=null;
+}
+function compatibilityReport(){
+  const comparison=now.comparison;
+  if(!now.report){
+    const kind=now.tools.PowerShell?'a detailed T400 comparison':'a basic compatibility report';
+    return note('Save '+kind+' on this computer while connected. The report excludes the ADB serial.');
+  }
+  const summary=note('Saved a private '+(comparison?'T400 comparison':'basic report')+'.<div class="path">'+text(now.report)+'</div>','ok');
+  if(!comparison)return summary;
+  const fields={
+    'ro.product.brand':'Brand','ro.product.manufacturer':'Manufacturer','ro.product.device':'Device',
+    'ro.build.version.release':'Android version','ro.build.version.sdk':'Android API',
+    'ro.build.id':'Build ID','ro.build.version.incremental':'Build revision','ro.sf.lcd_density':'Display density',
+    'screen':'Screen size','app com.honda.settings':'Factory settings app',
+    'app com.honda.androidauto.projection.sink':'Factory Android Auto app'
+  };
+  return summary+'<details '+(comparison.match?'':'open')+'><summary>T400 profile · '+
+    (comparison.match?'All checks match':'Differences found')+'</summary>'+
+    '<table class="comparison"><caption>'+text(comparison.profile)+'</caption>'+
+    '<thead><tr><th>Check</th><th>Your car</th><th>Tested value</th><th>Result</th></tr></thead><tbody>'+
+    comparison.items.map(i=>'<tr><th scope="row">'+text(fields[i.item]||i.item)+'</th><td>'+text(i.car)+'</td><td>'+text(i.tested)+'</td>'+
+      '<td>'+(i.ok?'Match':'<b class="warn">Mismatch</b>')+'</td></tr>').join('')+
+    '</tbody></table></details>';
+}
+function canContinue(){
+  return now.car?.compatible&&now.report&&(!now.comparison||now.comparison.match);
 }
 function packageInfo(pkg){
   return '<div class="note"><b>'+text(pkg.package)+'</b> · '+text(pkg.label)+'<div class="path">'+text(pkg.package==='org.rdxresearch.diagnostics'?'Included file · headunit-diagnostics-0.1.0.apk':pkg.path)+'<br>SHA-256 '+text(pkg.sha256)+'</div></div>';
@@ -128,13 +161,17 @@ function render(){
       actions=button('try','Try Diagnostics','back')+next('Get started');
       break;
     case 1:{
-      const t=now.tools, complete=t.ADB&&(!config.project.ready||(t.JavaHome&&t.SDK));
-      const setup=config.nix?button('nix','NixOS instructions '+icon('external')):
-        t.ADB?button('prepare','Prepare Hackura'):button('setup','Set up tools');
+      const t=now.tools, checks=t.ADB&&t.PowerShell;
+      const complete=checks&&(!config.project.ready||(t.JavaHome&&t.SDK));
+      const needsShell=config.nix&&(!checks||!t.JavaHome||!config.nixSDKAvailable);
+      const setup=needsShell?button('nix','NixOS instructions '+icon('external')):
+        checks?button('prepare','Prepare Hackura'):button('setup','Set up tools')+
+          (!t.ADB&&!t.PowerShell?button('usb-only','Set up USB only','link'):'');
       const tip=complete?'Ready for connection checks and Diagnostics. You can continue to the vehicle.':
-        config.nix?'For missing tools, start Hackura from the Nix development shell.':
-        t.ADB?'Ready for connection checks and Diagnostics. Installing your own receiver? Choose Prepare Hackura before leaving Wi-Fi.':
-        'Set up the USB connection tools to continue.';
+        needsShell?'Use the packaged NixOS app or the Nix development shell for missing tools.':
+        !t.ADB?(t.PowerShell?'Set up the USB connection tools to continue.':'Set up USB and the detailed T400 report, or choose USB only for basic checks.'):
+        !t.PowerShell?'USB is ready. Continue with a basic report or set up PowerShell for the detailed comparison.':
+        'Ready for connection checks and Diagnostics. Choose Prepare Hackura to get the remaining build tools.';
       html=title('Prepare your computer','Get ready on Wi-Fi before going to the car. Hackura reuses tools already on this computer.')+tools()+
         note(tip,complete?'ok':'')+
         '<div class="hbox">'+button('doctor','Check tools')+(complete?'':setup)+'</div>'+receiver()+detail();
@@ -150,10 +187,9 @@ function render(){
       actions+=next('Check connection','connect');
       break;
     case 3:
-      html=title('Check compatibility','Confirm this is your head unit. A match checks the reference profile and cannot guarantee successful projection.')+showCar()+
-        (now.report?note('Saved a private compatibility report.<div class="path">'+text(now.report)+'</div>','ok'):note('Save a compatibility report on this computer before continuing. The report excludes the ADB serial.'))+
-        '<div class="hbox">'+button('compat','Save report')+'</div>'+detail();
-      actions+=next('Continue','next',!c?.compatible||!now.report);
+      html=title('Check compatibility',c?.compatible?'Confirm this is your head unit. Matching the reference profile cannot guarantee successful projection.':'You can save a report to help diagnose the mismatch.')+showCar()+
+        '<div class="hbox">'+button('compat','Save report')+'</div>'+compatibilityReport()+detail();
+      actions+=next('Continue','next',!canContinue());
       break;
     case 4:{
       const diag=now.target==='diagnostic';
@@ -189,12 +225,22 @@ function render(){
 
 async function task(action,extra={}){
   message('Working…','busy');
+  if(action==='check'||action==='compat'){
+    now.car=null;
+    clearReport();
+  }
   const response=await bridge.Run({action,target:now.target,...extra});
   const r=response.result;
   if(r.tools)now.tools=r.tools;
   if(['check','compat','install'].includes(action))now.car=r.car||null;
   if(r.report)activity('Saved to '+r.report);
   if(r.apk)activity(r.apk.package+' · SHA-256 '+r.apk.sha256);
+  // The backend reports profile mismatches as failures. Keep the read-only
+  // report available while preventing progression to the application step.
+  if(action==='compat'&&r.car&&r.report&&(!response.error||!r.car.compatible)){
+    now.report=r.report;
+    now.comparison=r.comparison||null;
+  }
   if(response.error)throw new Error(response.error);
   activity(r.summary);
   message();
@@ -218,30 +264,38 @@ function dialog(name,body,accept='',danger=false){
 }
 // The only download gate. Checking the bundled diagnostic never opens it.
 // An explicit SDK decision covers just the selected tools, never a car action.
-async function prepareTools(full=false,offerFull=false){
-  const t=now.tools, apkMissing=!t.JavaHome||!t.SDK;
-  if(t.ADB&&(!full||!apkMissing))return true;
-  if(config.nix)throw new Error('Open Hackura in the Nix development shell to use the missing tools.');
-  const optional=config.project.ready&&offerFull&&apkMissing&&!full;
+async function prepareTools(scope='adb'){
+  const t=now.tools, full=scope==='full', wantPS=scope!=='adb';
+  const needPS=wantPS&&!t.PowerShell, buildMissing=!t.JavaHome||!t.SDK;
+  if(t.ADB&&!needPS&&(!full||!buildMissing))return true;
+  if(config.nix&&(!t.ADB||needPS||!t.JavaHome||!config.nixSDKAvailable)){
+    throw new Error('Open the packaged NixOS app or use the Nix development shell for missing tools.');
+  }
+  const optional=config.project.ready&&scope==='check'&&buildMissing;
   const items=[];
   if(!t.ADB)items.push('Android Platform-Tools (ADB) for USB connections');
-  if(full&&apkMissing)items.push('Missing Java and Android tools to build Hackura from source');
-  const body='<p>Hackura will download these tools to your user account and reuse them next time.</p>'+
+  if(needPS)items.push('PowerShell 7 for the T400 report and source builds');
+  if(full&&!t.JavaHome)items.push('Java Development Kit (JDK) 17');
+  if(full&&!t.SDK)items.push('Android SDK 33 and Build-Tools 32.0.0');
+  const sdkTerms=!t.ADB||((full||optional)&&!t.SDK);
+  const body='<p>'+(config.nix?'Nix will prepare the pinned Android tools.':'Hackura will download missing tools to your user account and reuse them next time.')+'</p>'+
     '<ul class="downloads">'+items.map(item=>'<li>'+item+'</li>').join('')+'</ul>'+
-    (optional?'<label class="extraTools"><input type="checkbox" id="includeAPK"><span>Include Hackura APK tools<small>Get JDK 17 and the Android SDK to build the receiver. Skip this larger download for Diagnostics.</small></span></label>':'')+
-    '<p>Continue only if you agree to the Android SDK license.</p>'+
-    '<button id="terms" class="link">Read Android SDK terms '+icon('external')+'</button>';
-  const choice=dialog('Prepare your computer',body,'Agree & set up');
-  $('terms').onclick=()=>bridge.Help('license');
+    (scope==='check'&&needPS?'<p>'+(t.ADB?'Cancel to continue with a basic USB report.':'For a basic report, cancel and choose Set up USB only.')+'</p>':'')+
+    (optional?'<label class="extraTools"><input type="checkbox" id="includeAPK"><span>Include Hackura build tools<small>Get missing JDK 17 and Android SDK tools to build the receiver. Skip this larger download for Diagnostics.</small></span></label>':'')+
+    (sdkTerms?'<p>Android tool downloads require your agreement to the Android SDK license.</p>'+
+      '<button id="terms" class="link">Read Android SDK terms '+icon('external')+'</button>':'');
+  const choice=dialog('Prepare your computer',body,sdkTerms?'Agree & set up':'Set up tools');
+  if(sdkTerms)$('terms').onclick=()=>bridge.Help('license');
   if(!await choice){
     message('Setup cancelled. No tools downloaded.','');
     return false;
   }
   const wantFull=full||(optional&&$('includeAPK').checked);
-  const review=await task(wantFull?'setup':'setup-adb');
+  const action=wantFull&&buildMissing?'setup':!needPS?'setup-adb':t.ADB?'setup-powershell':'setup-check';
+  const review=await task(action);
   if(!review.ticket)throw new Error('Unable to review tool setup. Try again.');
   const result=await task('confirm',{ticket:review.ticket});
-  if(!now.tools.ADB||(wantFull&&(!now.tools.JavaHome||!now.tools.SDK))){
+  if(!now.tools.ADB||(wantPS&&!now.tools.PowerShell)||(wantFull&&(!now.tools.JavaHome||!now.tools.SDK))){
     throw new Error('Some tools are still missing. Check your connection and retry setup.');
   }
   render();
@@ -319,14 +373,14 @@ async function showStep(step){
   const starting=now.step===0;
   now.manage=false;
   now.step=step;
-  if(step<=2){now.car=null;now.report=''}
+  if(step<=2){now.car=null;clearReport()}
   if(step<=4)now.package=null;
   if(step===0){now.target='diagnostic';now.phones=[]}
   render();
   if(step===1){
     await task('doctor');
     render();
-    if(starting&&!now.tools.ADB&&!config.nix)await prepareTools(false,true);
+    if(starting&&!config.nix)await prepareTools('check');
   }
 }
 
@@ -344,7 +398,7 @@ async function act(key){
         render();
         message(r.summary,'ok');
       }catch(err){
-        now.step=2;now.report='';
+        now.step=2;clearReport();
         throw new Error(err.message+' Check the head unit again before retrying.');
       }
       return;
@@ -356,21 +410,29 @@ async function act(key){
   switch(key){
     case 'welcome':return showStep(0);
     case 'back':return showStep(now.step-1);
-    case 'next':return showStep(now.step+1);
+    case 'next':
+      if(now.step===3&&!canContinue())return;
+      return showStep(now.step+1);
     case 'manage':
-      now.manage=true;now.phones=[];now.car=null;now.step=0;now.target='hackura';now.report='';now.package=null;break;
+      now.manage=true;now.phones=[];now.car=null;now.step=0;now.target='hackura';clearReport();now.package=null;break;
     case 'try':{
       const r=await task('verify',{target:'diagnostic'});
       await dialog('Diagnostics verified','<p>The bundled display and sound test matches its published SHA-256. No device changes.</p>'+packageInfo(r.apk));return;
     }
     case 'hackura':case 'diagnostic':now.target=key;now.phones=[];now.package=null;break;
     case 'doctor':await task('doctor');break;
-    case 'setup':return prepareTools(false,true);
-    case 'prepare':if(config.project.ready)return prepareTools(true);return;
+    case 'setup':return prepareTools('check');
+    case 'usb-only':return prepareTools();
+    case 'prepare':if(config.project.ready)return prepareTools('full');return;
     case 'connect':
       await task('doctor');
       if(!await prepareTools())return;
-      await task('check');return showStep(3);
+      try{await task('check')}
+      catch(e){
+        if(now.car&&!now.car.compatible)now.step=3;
+        throw e;
+      }
+      return showStep(3);
     case 'check':
       now.phones=[];now.car=null;
       await task('doctor');
@@ -378,15 +440,14 @@ async function act(key){
       if(!await prepareTools())return;
       await task('check');break;
     case 'compat':
-      now.report='';
-      try{now.report=(await task('compat')).report}
-      catch(e){now.step=2;throw e}
+      try{await task('compat')}
+      catch(e){if(!now.car)now.step=2;throw e}
       break;
     case 'kit':case 'legacy':case 'restore':
       if(!config.project.ready)return;
       if(!now.tools.JavaHome){
         await task('doctor');
-        if(!now.tools.JavaHome&&!await prepareTools(true))return;
+        if(!now.tools.JavaHome&&!await prepareTools('full'))return;
       }
       return identity(key);
     case 'backup':return identity(key);
@@ -394,12 +455,12 @@ async function act(key){
       if(key==='build'&&!config.project.ready){
         if(!config.project.source||now.manage||!(now.step===1||(now.step===4&&now.target==='hackura')))return;
         const proceed=await dialog('Build the included source?',
-          '<p>This optional check compiles Hackura on your computer. It may require a large download for Java and the Android SDK.</p>'+
+          '<p>This optional check compiles Hackura on your computer. It may require a download for PowerShell, Java and the Android SDK.</p>'+
           note('The projection runtime is unavailable. This build cannot produce a working Android Auto APK or install anything on your head unit.','warn'),'Build source');
         if(!proceed)return;
         now.package=null;
         await task('doctor');
-        if(!await prepareTools(true))return;
+        if(!await prepareTools('full'))return;
         const checked=await task('compile',{target:'hackura'});
         render();message(checked.summary,'ok');return;
       }
@@ -409,7 +470,7 @@ async function act(key){
       render();
       if(key==='build'){
         await task('doctor');
-        if(!await prepareTools(true)||!await identity('prepare'))return;
+        if(!await prepareTools('full')||!await identity('prepare'))return;
       }
       const r=await task(key);
       now.package=r.apk;
@@ -451,7 +512,7 @@ document.addEventListener('click',async event=>{
   catch(error){
     const line=error.message||String(error);
     activity(line);
-    if(key==='install'&&!now.car?.compatible){now.step=2;now.report=''}
+    if(key==='install'&&!now.car?.compatible){now.step=2;clearReport()}
     render();
     message(line);
   }finally{

@@ -18,8 +18,10 @@ import (
 
 const usage = `Hackura installer
   hackura [gui]       Open the local GUI. Use --no-open to print the link only.
-  hackura doctor      Locate JDK 17, Android SDK and ADB
+  hackura doctor      Locate PowerShell 7, JDK 17, Android SDK and ADB
   hackura setup       Review SDK terms and fetch missing tools
+  hackura setup-check  Prepare ADB and PowerShell 7 for T400 reports
+  hackura setup-powershell  Prepare only PowerShell 7
   hackura setup-adb   Review SDK terms and fetch only USB connection tools
   hackura check       Inspect the single connected head unit
   hackura compat      Check compatibility and save a private report
@@ -97,12 +99,20 @@ func run(ctx context.Context, args []string, in io.Reader, out, stderr io.Writer
 	for {
 		r, err := engine.Run(ctx, q, log)
 		if t := r.Tools; t != nil && (q.Action == "doctor" || q.Action == "confirm") {
-			fmt.Fprintf(out, "JDK 17       %s\nAndroid SDK  %s\nADB          %s\n", orMissing(t.JavaHome), orMissing(t.SDK), orMissing(t.ADB))
+			fmt.Fprintf(out, "JDK 17       %s\nAndroid SDK  %s\nADB          %s\nPowerShell 7 %s\n", orMissing(t.JavaHome), orMissing(t.SDK), orMissing(t.ADB), orMissing(t.PowerShell))
 		}
 		if c := r.Car; c != nil {
 			fmt.Fprintf(out, "Model %q  •  API %d  •  Profile match %t\nHackura installed %t  •  Diagnostics installed %t\n", c.Model, c.API, c.Compatible, c.Hackura, c.Diagnostic)
 			for _, reason := range c.Issues {
 				fmt.Fprintln(out, "- "+reason)
+			}
+		}
+		if cmp := r.Comparison; cmp != nil {
+			fmt.Fprintf(out, "T400 comparison • %d fields • %d differences\n", len(cmp.Items), cmp.Mismatches)
+			for _, item := range cmp.Items {
+				if !item.OK {
+					fmt.Fprintf(out, "- %s  observed %q  expected %q\n", item.Item, item.Car, item.Tested)
+				}
 			}
 		}
 		if a := r.APK; a != nil {
@@ -120,7 +130,7 @@ func run(ctx context.Context, args []string, in io.Reader, out, stderr io.Writer
 		}
 		fmt.Fprintln(out, r.Summary)
 		if r.Ticket == "" {
-			if t := r.Tools; q.Action == "doctor" && t != nil && (t.JavaHome == "" || t.SDK == "" || t.ADB == "") {
+			if t := r.Tools; q.Action == "doctor" && t != nil && (t.JavaHome == "" || t.SDK == "" || t.ADB == "" || t.PowerShell == "") {
 				return 1
 			}
 			return 0

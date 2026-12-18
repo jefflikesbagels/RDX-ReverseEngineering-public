@@ -66,7 +66,17 @@ func setup(ctx context.Context, root string, log func(string), adbOnly bool) err
 		return nil
 	}
 	if onNix() {
-		return errors.New("missing Nix tools. Run nix-shell from the installer directory, then start the installer inside the shell")
+		if !adbOnly && tools.SDK == "" && tools.JavaHome != "" && tools.ADB != "" {
+			builder, root := nixBuilder(), nixSDKRoot()
+			if builder != "" && root != "" {
+				if err := setupNixSDK(ctx, builder, nixSDKExpression, root, log); err != nil {
+					return err
+				}
+				log(ready)
+				return nil
+			}
+		}
+		return errors.New("missing Nix tools. Use the Hackura Nix package or start Hackura inside its development shell")
 	}
 	pkg, ok := packages[runtime.GOOS]
 	if !ok || runtime.GOARCH != "amd64" {

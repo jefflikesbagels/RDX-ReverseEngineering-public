@@ -28,7 +28,16 @@ type Client struct {
 	ADB string // Absolute path to the selected platform-tools executable.
 }
 
+// Profile is the complete allowlist passed to the T400 comparison script.
+// It contains no serial, model, complete package list or private app state.
+type Profile struct {
+	Properties map[string]string `json:"properties"`
+	Screen     string            `json:"screen"`
+	Packages   map[string]bool   `json:"packages"`
+}
+
 type Status struct {
+	Profile    Profile  `json:"-"`
 	Serial     string   `json:"-"`
 	Model      string   `json:"model"`
 	API        int      `json:"api"`
@@ -153,6 +162,13 @@ func safeLabel(value string, identifiers ...string) bool {
 	return true
 }
 
+func observation(value, serial string) string {
+	if !safeLabel(value, serial) || strings.IndexFunc(value, func(c rune) bool { return unicode.Is(unicode.Cf, c) }) >= 0 {
+		return "(unavailable)"
+	}
+	return value
+}
+
 func (run command) inspect() (Status, error) {
 	out, err := run("devices")
 	if err != nil {
@@ -162,7 +178,7 @@ func (run command) inspect() (Status, error) {
 	if err != nil {
 		return Status{}, err
 	}
-	s := Status{Serial: id, Issues: []string{}}
+	s := Status{Serial: id, Issues: []string{}, Profile: Profile{Properties: make(map[string]string), Packages: make(map[string]bool)}}
 	// Query only the profile fields. An unfiltered getprop can include
 	// subscriber identifiers and phone numbers.
 	for _, p := range properties {
@@ -170,11 +186,12 @@ func (run command) inspect() (Status, error) {
 		if err != nil {
 			return Status{}, fmt.Errorf("reading %s: %w", p[0], err)
 		}
+		s.Profile.Properties[p[0]] = observation(got, id)
 		if got != p[1] {
 			s.Issues = append(s.Issues, fmt.Sprintf("%s must be %s", p[0], p[1]))
 		}
 		if p[0] == "ro.build.version.sdk" {
-			s.API, _ = strconv.Atoi(got)
+			s.API, _ = strconv.Atoi(s.Profile.Properties[p[0]])
 		}
 	}
 	model, err := run("-s", id, "shell", "getprop", "ro.product.model")
@@ -189,6 +206,7 @@ func (run command) inspect() (Status, error) {
 	if err != nil {
 		return Status{}, err
 	}
+	s.Profile.Screen = observation(strings.ReplaceAll(strings.ReplaceAll(size, "\r", ""), "\n", " / "), id)
 	if size != "Physical size: 1920x720" {
 		s.Issues = append(s.Issues, "Expected a 1920x720 physical display with no size override")
 	}
@@ -197,6 +215,7 @@ func (run command) inspect() (Status, error) {
 		return Status{}, err
 	}
 	for _, name := range []string{settingsPackage, projectionPackage} {
+		s.Profile.Packages[name] = pkgs[name]
 		if !pkgs[name] {
 			s.Issues = append(s.Issues, "Missing "+name)
 		}
