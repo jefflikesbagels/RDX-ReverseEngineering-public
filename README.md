@@ -44,6 +44,8 @@ We’re not professional software developers. We’re car enthusiasts who **sham
 
 [Owners of 2019 and 2021 Acura RDX models](https://github.com/jefflikesbagels/hackura-docs/blob/main/docs/compatibility.md#vehicles-and-head-units) got full-screen Android Auto working on their factory head units. The original team even got [wireless projection working without a dongle](https://github.com/jefflikesbagels/hackura-docs/blob/main/docs/receiver-research.md#wireless-android-auto).
 
+We think Hackura’s touchpad controls beat what came from the factory, too. In Acura’s own menus, you touch the upper-right corner of the pad to reach the upper-right corner of the screen. Open factory Android Auto and suddenly you’re nudging a highlight around as if you’re using arrow keys. We enabled [**absolute touchpad positioning**](https://github.com/jefflikesbagels/hackura-docs/blob/main/docs/receiver-research.md#feature-bundle-visits-nov-5) so the same gesture works in both. **Why should we have to learn the same touchpad twice?**
+
 **Shame on any automaker that deliberately drops software support to push owners into buying a new car.** When a feature works on hardware we already own but only shows up in the next model year’s sales brochure, that looks like planned obsolescence to us.
 
 We know a factory update takes testing. We also think making Android Auto fill the screen should take relatively little effort for a team with the original source code and factory tools. Ship the update to compatible cars. If there’s a technical reason you can’t, tell owners what it is.
