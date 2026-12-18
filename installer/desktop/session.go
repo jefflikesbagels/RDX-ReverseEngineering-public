@@ -1,8 +1,6 @@
 package main
 
 import (
-	"archive/zip"
-	"bytes"
 	"context"
 	"crypto/sha256"
 	_ "embed"
@@ -16,6 +14,8 @@ import (
 
 	"github.com/jefflikesbagels/RDX-ReverseEngineering-public/installer/internal/app"
 	"github.com/jefflikesbagels/RDX-ReverseEngineering-public/installer/internal/artifact"
+	"github.com/jefflikesbagels/RDX-ReverseEngineering-public/installer/internal/build"
+	"github.com/jefflikesbagels/RDX-ReverseEngineering-public/installer/internal/toolchain"
 	wr "github.com/wailsapp/wails/v2/pkg/runtime"
 )
 
@@ -29,6 +29,7 @@ type Installer struct {
 	engine              app.Engine
 	mu                  sync.Mutex
 	home, root, bundled string
+	source              []byte
 	built               artifact.APK
 	checked             string
 	owner, pending      *ownerIdentity
@@ -50,19 +51,22 @@ type Response struct {
 }
 
 func newInstaller(home string) (*Installer, error) {
+	return newBundledInstaller(home, receiverSeed)
+}
+
+// All caller-selected file paths are excluded from receiver preparation.
+func newBundledInstaller(home string, source []byte) (*Installer, error) {
 	if fmt.Sprintf("%x", sha256.Sum256(diagnostic)) != artifact.DiagnosticHash {
 		return nil, errors.New("damaged diagnostic bundle")
 	}
 	if err := os.MkdirAll(home, 0700); err != nil {
 		return nil, err
 	}
-	root := filepath.Join(home, "Receiver")
-	archive, err := zip.NewReader(bytes.NewReader(receiverSeed), int64(len(receiverSeed)))
+	root, _, err := prepareBundledProject(home, source)
 	if err != nil {
-		return nil, errors.New("damaged public receiver bundle")
-	}
-	if err = seedProject(root, archive); err != nil {
-		return nil, fmt.Errorf("prepare receiver workspace: %w", err)
+		// Diagnostics has its own pinned package and does not depend on the receiver.
+		root = home
+		source = nil
 	}
 	folder, err := os.MkdirTemp("", "hackura-session-*")
 	if err != nil {
@@ -73,7 +77,7 @@ func newInstaller(home string) (*Installer, error) {
 		os.RemoveAll(folder)
 		return nil, err
 	}
-	return &Installer{root: root, home: home, bundled: path}, nil
+	return &Installer{root: root, home: home, bundled: path, source: source, engine: app.Engine{Bundled: true}}, nil
 }
 
 func (s *Installer) cleanup() { os.RemoveAll(filepath.Dir(s.bundled)) }
@@ -92,7 +96,7 @@ func (s *Installer) Settings() Settings {
 	defer s.mu.Unlock()
 	_, err := os.Stat("/etc/NIXOS")
 	return Settings{Version: app.Version, Root: s.root, Home: s.home, Nix: runtime.GOOS == "linux" && err == nil,
-		Project: inspectProject(s.root), KeyMode: s.keyMode(), Unlocked: s.owner != nil}
+		Project: s.project(), KeyMode: s.keyMode(), Unlocked: s.owner != nil}
 }
 
 // Only fixed documentation URLs may open outside the application.
@@ -108,34 +112,12 @@ func (s *Installer) Help(topic string) {
 	}
 }
 
-func (s *Installer) Choose(kind string) (string, error) {
-	if !s.mu.TryLock() {
-		return "", errors.New("another operation is in progress")
+func (s *Installer) project() projectStatus {
+	status, err := verifyBundledProject(s.root, s.source)
+	if err != nil {
+		return projectStatus{Missing: []string{"Verified embedded receiver source"}}
 	}
-	defer s.mu.Unlock()
-	var path string
-	var err error
-	switch kind {
-	case "project":
-		path, err = wr.OpenDirectoryDialog(s.ctx, wr.OpenDialogOptions{Title: "Import a trusted receiver folder"})
-	case "zip":
-		path, err = wr.OpenFileDialog(s.ctx, wr.OpenDialogOptions{Title: "Import a trusted receiver ZIP", Filters: []wr.FileFilter{{DisplayName: "Receiver ZIP", Pattern: "*.zip"}}})
-	default:
-		return "", errors.New("unknown selection")
-	}
-	if err != nil || path == "" {
-		return "", err
-	}
-	return s.importReceiver(path)
-}
-
-func (s *Installer) importReceiver(path string) (string, error) {
-	if _, err := importProject(s.root, path); err != nil {
-		return "", err
-	}
-	s.built = artifact.APK{}
-	s.engine = app.Engine{}
-	return s.root, nil
+	return status
 }
 
 func (s *Installer) Run(req app.Request) Response {
@@ -160,15 +142,26 @@ func (s *Installer) Run(req app.Request) Response {
 				return Response{Error: "The diagnostic package changed. Close and reopen Hackura."}
 			}
 		} else {
+			if !s.project().Ready {
+				s.built = artifact.APK{}
+				s.engine = app.Engine{Bundled: true}
+				return Response{Error: "This source bundle cannot install a receiver. The projection runtime is unavailable or the source changed."}
+			}
 			if req.Action == "verify" || s.built.Path == "" {
 				return Response{Error: "Build Hackura from source first. The build verifies the receiver automatically."}
 			}
 			req.APK = s.built.Path
 		}
+	case "compile":
+		s.built = artifact.APK{}
+		s.engine = app.Engine{Bundled: true}
+		if req.Target != "hackura" || !s.project().Source {
+			return Response{Error: "Could not verify the included receiver source. Reopen Hackura and try again."}
+		}
 	case "build":
 		s.built = artifact.APK{}
-		if req.Target != "hackura" || !inspectProject(s.root).Ready {
-			return Response{Error: "Import the missing receiver source and components before building."}
+		if req.Target != "hackura" || !s.project().Ready {
+			return Response{Error: "This source bundle cannot produce an installable receiver. Use the source build check or try Diagnostics."}
 		}
 		if s.checked == "" || s.owner == nil || !s.hasSavedKey() {
 			return Response{Error: "Check your head unit and unlock your saved signing key before building."}
@@ -183,10 +176,22 @@ func (s *Installer) Run(req app.Request) Response {
 	}
 	var result app.Result
 	var err error
-	if req.Action == "build" {
+	if req.Action == "compile" {
+		tools := toolchain.Discover("")
+		if err = build.CompileSource(ctx, s.root, tools.JavaHome, tools.SDK, log); err == nil {
+			result.Summary = "Source build passed. No APK was created. Android Auto requires the missing projection runtime."
+		}
+	} else if req.Action == "build" {
 		result, err = s.buildReceiver(ctx, req, log)
 	} else {
 		result, err = s.engine.Run(ctx, req, log)
+	}
+	if req.Action == "doctor" && result.Tools != nil && !s.project().Ready {
+		if result.Tools.ADB == "" {
+			result.Summary = "Set up ADB for USB connection checks."
+		} else {
+			result.Summary = "ADB is ready for connection checks and Diagnostics."
+		}
 	}
 	if req.Action == "check" || req.Action == "compat" {
 		s.checked = ""
@@ -205,7 +210,7 @@ func (s *Installer) Run(req app.Request) Response {
 		// The engine re-verifies the file for review and snapshots the exact
 		// reviewed bytes on confirmation. Bind that review to our own build.
 		if result.APK == nil || result.APK.Path != s.built.Path || result.APK.SHA256 != s.built.SHA256 {
-			s.engine = app.Engine{}
+			s.engine = app.Engine{Bundled: true}
 			s.built = artifact.APK{}
 			return Response{Error: "The receiver is missing or no longer matches this build. Build from source again."}
 		}
@@ -214,7 +219,7 @@ func (s *Installer) Run(req app.Request) Response {
 		s.built = *result.APK
 	}
 	if req.Action == "install" && (s.checked == "" || result.Car == nil || result.Car.Serial != s.checked) {
-		s.engine = app.Engine{}
+		s.engine = app.Engine{Bundled: true}
 		s.checked = ""
 		return Response{Error: "Check the connected head unit again before installing."}
 	}

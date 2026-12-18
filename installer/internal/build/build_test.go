@@ -66,6 +66,37 @@ func TestPreparedSources(t *testing.T) {
 	}
 }
 
+func TestPublicSourceIsSeparateFromSigningAndKitMetadata(t *testing.T) {
+	root := syntheticProject(t)
+	source := filepath.Join(root, "app-source")
+	for _, tree := range []string{"assets", "libs"} {
+		if err := os.Rename(filepath.Join(source, tree), filepath.Join(root, tree)); err != nil {
+			t.Fatal(err)
+		}
+	}
+	put(t, filepath.Join(root, "installer", "build-config.json"), "invalid kit metadata")
+	p := project{root: root, source: source, name: "com.rdx.fullscreen.usbhelper",
+		manifest: filepath.Join(source, "usb-helper", "AndroidManifest.xml"), sourceOnly: true}
+	if err := p.ownerFiles(); err != nil || len(p.sources) != 2 || len(p.libraries) != 0 {
+		t.Fatalf("source-only compilation requires only source and resources: %v", err)
+	}
+	if err := p.readManifest(); err != nil || p.label != "test-1" {
+		t.Fatalf("source check read kit metadata: %v", err)
+	}
+	p.sourceOnly = false
+	p.signing = &Signing{}
+	if err := p.readManifest(); err != nil || p.label != "test-1" {
+		t.Fatalf("managed signing read kit metadata: %v", err)
+	}
+	if p.ownerFiles() == nil {
+		t.Fatal("managed APK build accepted missing runtime inputs")
+	}
+	p.signing = nil
+	if p.readManifest() == nil || p.ownerFiles() == nil {
+		t.Fatal("legacy build ignored malformed kit metadata or missing inputs")
+	}
+}
+
 func TestKeepOwnerKey(t *testing.T) {
 	t.Setenv("HACKURA_SIGNING_PASSWORD", "test password")
 	t.Setenv("HACKURA_KEYSTORE", "")

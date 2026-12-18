@@ -3,6 +3,7 @@ package main
 import (
 	"os"
 	"path/filepath"
+	"reflect"
 	"strings"
 	"testing"
 
@@ -44,22 +45,65 @@ func TestDesktopVerification(t *testing.T) {
 	}
 }
 
-func TestChangingFolderCancelsPendingReview(t *testing.T) {
+func TestOnlyEmbeddedReceiver(t *testing.T) {
 	s := newTestSession(t)
-	s.checked = "checked-device"
-	s.built = artifact.APK{Path: filepath.Join(s.home, "sample.apk"), SHA256: "original"}
-	r := s.Run(app.Request{Action: "setup"})
-	if r.Error != "" || r.Result.Ticket == "" {
-		t.Fatal("setup should require review")
+	if _, ok := reflect.TypeOf(s).MethodByName("Choose"); ok {
+		t.Fatal("desktop still exposes a file picker for projects or APKs")
 	}
-	if _, err := s.importReceiver(fixtureArchive(t, "app-source/", projectFixture("replacement"))); err != nil {
+	p := s.Settings().Project
+	if !p.Source || p.Ready || len(p.Missing) != 2 {
+		t.Fatalf("unexpected public project: %+v", p)
+	}
+	if !s.engine.Bundled {
+		t.Fatal("project tools enabled")
+	}
+	if s.Identity("restore", "", "", "").Error == "" {
+		t.Fatal("public source requested a key")
+	}
+	fake := t.TempDir()
+	if err := os.CopyFS(filepath.Join(fake, "app-source"), testReceiverFiles(true)); err != nil {
 		t.Fatal(err)
 	}
-	if s.built != (artifact.APK{}) || s.checked != "checked-device" {
-		t.Fatal("folder selection should invalidate the package but retain the connection check")
+	s.built = artifact.APK{Path: filepath.Join(fake, "unexpected.apk")}
+	r := s.Run(app.Request{Action: "install", Target: "hackura", Root: fake})
+	if r.Error == "" || r.Result.Ticket != "" || s.built.Path != "" {
+		t.Fatal("external project bypassed public bundle gate")
 	}
-	if s.Run(app.Request{Action: "cancel", Ticket: r.Result.Ticket}).Error == "" {
-		t.Fatal("review survived a folder change")
+	if r := s.Run(app.Request{Action: "setup-adb"}); r.Error != "" || r.Result.Ticket == "" {
+		t.Fatal("connection tools unavailable")
+	}
+}
+
+func TestDiagnosticsIndependentOfReceiver(t *testing.T) {
+	s, err := newBundledInstaller(t.TempDir(), []byte("corrupted bundle"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer s.cleanup()
+	if s.project().Source || s.Run(app.Request{Action: "compile", Target: "hackura"}).Error == "" {
+		t.Fatal("unverified source accepted")
+	}
+	if r := s.Run(app.Request{Action: "verify", Target: "diagnostic"}); r.Error != "" {
+		t.Fatal(r.Error)
+	}
+}
+
+func TestTamperingDisablesBuildAndReview(t *testing.T) {
+	s, err := newBundledInstaller(t.TempDir(), testReceiverBundle(t, true))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer s.cleanup()
+	if !s.project().Ready {
+		t.Fatal("expected complete test bundle")
+	}
+	if err := os.WriteFile(filepath.Join(s.root, "app-source", "src", "Extra.java"), []byte("class Extra {}"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	for _, action := range []string{"compile", "build", "install"} {
+		if r := s.Run(app.Request{Action: action, Target: "hackura"}); r.Error == "" || r.Result.Ticket != "" {
+			t.Fatalf("changed files allowed for %s", action)
+		}
 	}
 }
 
@@ -71,9 +115,7 @@ func TestDesktopBuildRequiresCompleteProject(t *testing.T) {
 			t.Fatalf("unexpected %s action", action)
 		}
 	}
-	if _, err := s.Choose("unsupported"); err == nil {
-		t.Fatal("accepted unknown picker")
-	}
+
 }
 
 func TestBackgroundWorkBlocksNewActions(t *testing.T) {
@@ -83,16 +125,14 @@ func TestBackgroundWorkBlocksNewActions(t *testing.T) {
 	if s.Run(app.Request{Action: "doctor"}).Error == "" {
 		t.Fatal("second action accepted")
 	}
-	if _, err := s.Choose("zip"); err == nil {
-		t.Fatal("project changed while busy")
+	if s.Identity("prepare", "", "", "").Error == "" {
+		t.Fatal("signing permitted while busy")
 	}
 }
 
 func TestDesktopRejectsPrebuiltReceiver(t *testing.T) {
 	s := newTestSession(t)
-	if _, err := s.Choose("apk"); err == nil {
-		t.Fatal("APK picker is still available")
-	}
+
 	s.root = t.TempDir()
 	// An APK left in a project by an older kit must never become the desktop default.
 	path := artifact.DefaultPath(s.root, false)

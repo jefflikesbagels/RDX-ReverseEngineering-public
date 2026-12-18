@@ -33,7 +33,7 @@ type project struct {
 	root, source, manifest, name, version, label, artifact string
 	java, tools, platform                                  string
 	sources, libraries                                     []string
-	diagnostic                                             bool
+	diagnostic, sourceOnly                                 bool
 	key, alias, passwordEnv                                string
 	signing                                                *Signing
 	createKey                                              bool
@@ -56,6 +56,10 @@ func (c Config) Check() error {
 var java17 = regexp.MustCompile(`(?m)^javac 17([.\s]|$)`)
 
 func (c Config) prepare(ctx context.Context) (*project, error) {
+	return c.prepareInputs(ctx, false)
+}
+
+func (c Config) prepareInputs(ctx context.Context, sourceOnly bool) (*project, error) {
 	if err := ctx.Err(); err != nil {
 		return nil, err
 	}
@@ -73,16 +77,19 @@ func (c Config) prepare(ctx context.Context) (*project, error) {
 		*path = abs
 	}
 	p := &project{
-		root: c.Root, diagnostic: c.Diagnostic, signing: c.Signing,
+		root: c.Root, diagnostic: c.Diagnostic, signing: c.Signing, sourceOnly: sourceOnly,
 		java:     filepath.Join(c.JavaHome, "bin"),
 		tools:    filepath.Join(c.SDK, "build-tools", "32.0.0"),
 		platform: filepath.Join(c.SDK, "platforms", "android-33", "android.jar"),
 	}
-	for _, name := range []string{
-		executable(p.java, "javac"), executable(p.java, "java"), executable(p.java, "jar"), executable(p.java, "keytool"),
-		executable(p.tools, "aapt"), executable(p.tools, "zipalign"),
-		filepath.Join(p.tools, "lib", "d8.jar"), filepath.Join(p.tools, "lib", "apksigner.jar"), p.platform,
-	} {
+	required := []string{
+		executable(p.java, "javac"), executable(p.java, "java"), executable(p.java, "jar"),
+		executable(p.tools, "aapt"), filepath.Join(p.tools, "lib", "d8.jar"), p.platform,
+	}
+	if !sourceOnly {
+		required = append(required, executable(p.java, "keytool"), executable(p.tools, "zipalign"), filepath.Join(p.tools, "lib", "apksigner.jar"))
+	}
+	for _, name := range required {
 		info, err := os.Stat(name)
 		if err != nil {
 			return nil, fmt.Errorf("check Java 17 and Android SDK 33 with Build-Tools 32.0.0: %w", err)
@@ -113,7 +120,7 @@ func (c Config) prepare(ctx context.Context) (*project, error) {
 		p.name = "com.rdx.fullscreen.usbhelper"
 		p.manifest = filepath.Join(p.source, "usb-helper", "AndroidManifest.xml")
 		p.artifact = "hackura.apk"
-		if p.signing == nil {
+		if !sourceOnly && p.signing == nil {
 			p.passwordEnv, p.alias = "HACKURA_SIGNING_PASSWORD", "hackura-owner"
 			p.key = filepath.Join(c.Root, "owner-key", "owner-signing.p12")
 			if key := os.Getenv("HACKURA_KEYSTORE"); key != "" {
@@ -133,8 +140,10 @@ func (c Config) prepare(ctx context.Context) (*project, error) {
 	if err := p.readManifest(); err != nil {
 		return nil, err
 	}
-	if err := p.checkSigning(); err != nil {
-		return nil, err
+	if !sourceOnly {
+		if err := p.checkSigning(); err != nil {
+			return nil, err
+		}
 	}
 	return p, nil
 }
@@ -168,7 +177,10 @@ func (p *project) readManifest() error {
 		}
 		return nil
 	}
-	// Only the label is metadata. Never load executable or tool paths from the kit.
+	// Only legacy CLI builds read optional tester-kit metadata.
+	if p.sourceOnly || p.signing != nil {
+		return nil
+	}
 	cfg, err := os.ReadFile(filepath.Join(p.root, "installer", "build-config.json"))
 	if errors.Is(err, fs.ErrNotExist) {
 		return nil
@@ -189,7 +201,11 @@ func (p *project) readManifest() error {
 // Helper versions supersede shared Java files by basename, as in the tester kit.
 func (p *project) ownerFiles() error {
 	helper := map[string]bool{}
-	for _, tree := range []string{"usb-helper/source", "src", "usb-helper/res", "assets", "libs"} {
+	trees := []string{"usb-helper/source", "src", "usb-helper/res"}
+	if !p.sourceOnly {
+		trees = append(trees, "assets", "libs")
+	}
+	for _, tree := range trees {
 		base := filepath.Join(p.source, tree)
 		count := 0
 		err := filepath.WalkDir(base, func(path string, entry fs.DirEntry, err error) error {

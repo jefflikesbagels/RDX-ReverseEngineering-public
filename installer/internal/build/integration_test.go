@@ -5,12 +5,72 @@ import (
 	"crypto/rand"
 	"encoding/hex"
 	"encoding/json"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"slices"
 	"strings"
 	"testing"
 )
+
+// Mirror the files used by desktop/cmd/prepare, without requiring generated
+// desktop assets, private runtime inputs, a head unit or a signing identity.
+func TestPublicSourceIntegration(t *testing.T) {
+	if os.Getenv("RDX_TEST_ANDROID_BUILD") != "1" {
+		t.Skip("set RDX_TEST_ANDROID_BUILD=1 with JAVA_HOME and ANDROID_HOME to run")
+	}
+	root := filepath.Join(t.TempDir(), "Receiver project")
+	public := os.DirFS(filepath.Join("..", "..", "..", "receiver"))
+	if err := fs.WalkDir(public, ".", func(name string, d fs.DirEntry, err error) error {
+		if err != nil || d.IsDir() || !(strings.HasSuffix(name, ".java") || strings.HasSuffix(name, ".xml")) {
+			return err
+		}
+		b, err := fs.ReadFile(public, name)
+		if err == nil {
+			put(t, filepath.Join(root, "app-source", name), string(b))
+		}
+		return err
+	}); err != nil {
+		t.Fatal(err)
+	}
+	put(t, filepath.Join(root, "installer", "build-config.json"), "invalid kit metadata")
+	temporary := t.TempDir()
+	t.Setenv("TMPDIR", temporary)
+	t.Setenv("TMP", temporary)
+	t.Setenv("TEMP", temporary)
+	t.Setenv("HACKURA_KEYSTORE", filepath.Join(root, "missing.p12"))
+	t.Setenv("HACKURA_SIGNING_PASSWORD", "")
+	c := Config{Root: root, JavaHome: os.Getenv("JAVA_HOME"), SDK: os.Getenv("ANDROID_HOME")}
+	ctx := context.Background()
+	check := func(wantFailure string) {
+		t.Helper()
+		var stages []string
+		err := CompileSource(ctx, c.Root, c.JavaHome, c.SDK, func(s string) { stages = append(stages, s) })
+		if wantFailure == "" {
+			if err != nil || !slices.Equal(stages, []string{"javac", "jar", "d8", "aapt"}) {
+				t.Fatalf("public source check %v: %v", stages, err)
+			}
+		} else if err == nil || !strings.Contains(err.Error(), wantFailure) {
+			t.Fatalf("expected a %s failure, got %v", wantFailure, err)
+		}
+		if dirs, err := filepath.Glob(filepath.Join(temporary, "hackura-source-*")); err != nil || len(dirs) > 0 {
+			t.Fatal("temporary source outputs left behind")
+		}
+		for _, dir := range []string{"build", "owner-key"} {
+			if _, err := os.Stat(filepath.Join(root, dir)); !os.IsNotExist(err) {
+				t.Fatalf("unexpected output in %s", dir)
+			}
+		}
+	}
+	check("")
+	if apk, err := c.Run(ctx, nil); err == nil || apk != "" || !strings.Contains(err.Error(), "assets") {
+		t.Fatal("normal APK build did not enforce runtime requirements")
+	}
+	put(t, filepath.Join(root, "app-source", "usb-helper", "res", "values", "broken.xml"), "<resources><broken")
+	check("aapt")
+	put(t, filepath.Join(root, "app-source", "src", "Broken.java"), "invalid Java")
+	check("javac")
+}
 
 // This opt-in test runs a real local JDK and SDK. It uses a disposable signing
 // identity and copies only the public Java activity and manifest into a new tree.
@@ -101,6 +161,7 @@ func TestPreparedBuildIntegration(t *testing.T) {
 	t.Setenv("HACKURA_KEY_ALIAS", "wrong-alias")
 	t.Setenv("HACKURA_SIGNING_PASSWORD", "wrong-password")
 	c.Root, c.Signing = syntheticProject(t), &s
+	put(t, filepath.Join(c.Root, "installer", "build-config.json"), "invalid kit metadata")
 	log := func(line string) {
 		if strings.Contains(line, s.Password) || strings.Contains(line, s.KeyPath) {
 			t.Fatal("credentials in build progress")

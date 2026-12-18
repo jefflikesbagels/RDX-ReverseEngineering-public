@@ -6,8 +6,8 @@
   "files": [
     {
       "path": ".github/workflows/validate.yml",
-      "bytes": 19218,
-      "sha256": "ef5d165a771b0b45239120eddd73005a5e2e97d70f61f830b6e19d7d1337eb1a"
+      "bytes": 19051,
+      "sha256": "21b4d5789ffb7eb9e6512fd16995acf91598300cc95f446e468de629ca0e6d0d"
     },
     {
       "path": ".gitignore",
@@ -56,8 +56,8 @@
     },
     {
       "path": "installer/desktop/assets/app.js",
-      "bytes": 25673,
-      "sha256": "ab98d48a823e72d1dbf3cc0e3f817f4630f593819b34eab6eff4f57f7fb174d3"
+      "bytes": 26871,
+      "sha256": "2ff8631ef34a91a572d247b25ff7dd1360fa2fea2ae69e4eb5ec096a77c14c68"
     },
     {
       "path": "installer/desktop/assets/index.html",
@@ -106,8 +106,8 @@
     },
     {
       "path": "installer/desktop/identity.go",
-      "bytes": 11148,
-      "sha256": "0d2b3f9f97324e624405e38f68b0ee4a1c08c4ad4f30e1cbfe34dabf7ccbf6bb"
+      "bytes": 11256,
+      "sha256": "31ce0a8b0625918854d9a2ead79ffb215543748954d790cecc16e54b248e34fb"
     },
     {
       "path": "installer/desktop/identity_test.go",
@@ -121,13 +121,13 @@
     },
     {
       "path": "installer/desktop/project.go",
-      "bytes": 13416,
-      "sha256": "6b4f39e036a202d2b0c94f966c9d246e9bb19ff83ffe2c93e27c3fa867f00b0a"
+      "bytes": 7353,
+      "sha256": "01a8fb618dedddde339cc2723f29b133f88f7d0a3ff6c0c068ce9a321596591d"
     },
     {
       "path": "installer/desktop/project_test.go",
-      "bytes": 9855,
-      "sha256": "fb1cd67d5d341fdbe418035be6dfa54d611299f0a068d96e56b3859d504c1cb7"
+      "bytes": 7044,
+      "sha256": "d11d7fb4cea73403b129187affbe2451d4634f55ea1f7493f5c19e4b1d8cac40"
     },
     {
       "path": "installer/desktop/runtime_other.go",
@@ -146,18 +146,18 @@
     },
     {
       "path": "installer/desktop/session.go",
-      "bytes": 6989,
-      "sha256": "896a9d2a2c089aa2d3fd3c59c5fb2ae425ddb640c625d47af0046864439627b1"
+      "bytes": 7675,
+      "sha256": "0804e25757f19524a7fe11a6360fc7ae5faa8ff72f27c2f4674cf3aa78db2eb6"
     },
     {
       "path": "installer/desktop/session_test.go",
-      "bytes": 4245,
-      "sha256": "dd7ecfa0fd32cb3537b8c8fdc6cf25b35d5638f441499b9ab1fef9e7bdf14367"
+      "bytes": 5438,
+      "sha256": "cd124c3ea06372883d33016faec3250d5608e331e582198ecd9dd7f56a50b0d1"
     },
     {
       "path": "installer/desktop/test/setup.test.cjs",
-      "bytes": 15145,
-      "sha256": "eea3f72e4da9c8077c3fff51c63b3f0d136b4fb93210708ee63d0a79c0a875a6"
+      "bytes": 18765,
+      "sha256": "7612b801c9b72e160c883e4021269e29da4eebe0150e9197a8b3312be01d3fdd"
     },
     {
       "path": "installer/desktop/vault.go",
@@ -211,8 +211,8 @@
     },
     {
       "path": "installer/internal/app/app.go",
-      "bytes": 11157,
-      "sha256": "c47b807c5f82b35b155bf7035c40ec6cac48d4138f6eae28fef6ff28b485faca"
+      "bytes": 11263,
+      "sha256": "e03091a9f3a8835d58d1e5d062afd08410ffa53674550104be05b7dcbc273d36"
     },
     {
       "path": "installer/internal/app/app_test.go",
@@ -231,18 +231,18 @@
     },
     {
       "path": "installer/internal/build/build_test.go",
-      "bytes": 7289,
-      "sha256": "075f9ad7b4a00b0596666f4d76618423007b9c155a2eb342612218c07584b505"
+      "bytes": 8572,
+      "sha256": "6eaa5cdf5d738564540d0058a3d5ef9a1b3727f2843f992aff48e751744d5f4f"
     },
     {
       "path": "installer/internal/build/integration_test.go",
-      "bytes": 4703,
-      "sha256": "10108c6ac49cf1498cdbee57ee3c3784a86feffc5dd66dafbe7495d739f9f13b"
+      "bytes": 7309,
+      "sha256": "d248aa96857887aeda15db4313a0e3422e2d67af62482b0a67fcabd8f54bf3cf"
     },
     {
       "path": "installer/internal/build/project.go",
-      "bytes": 8918,
-      "sha256": "0492a7f2f8ae6da519ac82463ec172105432e5c8ac5e850541e929010a51ec53"
+      "bytes": 9277,
+      "sha256": "a257cdce3c86867202015fd837712cdb98232ce67e22570a26684bbe7cf3095d"
     },
     {
       "path": "installer/internal/build/report.go",
@@ -251,8 +251,8 @@
     },
     {
       "path": "installer/internal/build/run.go",
-      "bytes": 7078,
-      "sha256": "34f78676c59fbf58d48fa63bc525ea92bed5f50b03f65beeccb298f32ee6dd95"
+      "bytes": 8982,
+      "sha256": "5fb41a7011f26bfb69bff2dac5935144443d76b723934e5d23e4f576438ea60a"
     },
     {
       "path": "installer/internal/device/device.go",

@@ -51,6 +51,8 @@ type plan struct {
 }
 
 type Engine struct {
+	// Desktop bundles never use executables discovered inside a project.
+	Bundled bool
 	mu      sync.Mutex
 	pending *plan
 }
@@ -135,7 +137,7 @@ func (e *Engine) run(ctx context.Context, q Request, signing *build.Signing, log
 	}
 	r.Root = root
 	toolRoot := root
-	if signing != nil {
+	if signing != nil || e.Bundled {
 		// Never select legacy project-bundled tools for a managed identity.
 		toolRoot = ""
 	}
@@ -166,8 +168,8 @@ func (e *Engine) run(ctx context.Context, q Request, signing *build.Signing, log
 			prepare, description, ready = toolchain.SetupADB, "only Android Platform-Tools (ADB)", "ADB is ready for USB connections."
 		}
 		return e.ask(r, "Download "+description+" into the local cache? Android setup accepts the SDK license. Review https://developer.android.com/studio#terms and continue only if you agree.", func(ctx context.Context, log func(string)) (Result, error) {
-			err := prepare(ctx, root, log)
-			t := toolchain.Discover(root)
+			err := prepare(ctx, toolRoot, log)
+			t := toolchain.Discover(toolRoot)
 			if err != nil {
 				return Result{Tools: &t}, err
 			}

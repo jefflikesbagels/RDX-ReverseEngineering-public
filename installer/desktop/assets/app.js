@@ -35,14 +35,16 @@ function title(name,desc) {
   return '<div class="overline">'+(now.manage?'Head unit':'Step '+(now.step+1)+' of 7')+'</div><h1 tabindex="-1">'+name+'</h1><p class="intro">'+desc+'</p>';
 }
 function tools(){
-  return sheet([['cable','Android Debug Bridge','ADB'],['laptop','JDK 17','JavaHome'],['box','Android SDK 33','SDK']].map(([symbol,name,field])=>{
+  const items=[['cable','Android Debug Bridge','ADB']];
+  if(config.project.ready)items.push(['laptop','JDK 17','JavaHome'],['box','Android SDK 33','SDK']);
+  return sheet(items.map(([symbol,name,field])=>{
     const path=now.tools[field];
     const label=path?'Ready':path==null?'Checking…':field==='ADB'?'Missing':'Optional';
     return row(symbol,name,path?text(path):field==='ADB'?'Connects your computer to the car.':'Used to build Hackura from source.','<span class="pill '+(path?'ok':'')+'">'+label+'</span>');
   }).join(''));
 }
 function choices(){
-  const receiver=now.manage?'Manage the installed receiver':'Build the receiver from source';
+  const receiver=now.manage?'Manage the installed receiver':config.project.ready?'Build the included source':'Projection unavailable in this release';
   return '<div class="choices">'+[['diagnostic','display','Diagnostics','Included display, input and sound test'],['hackura','box','Hackura',receiver]].map(([value,symbol,name,desc])=>
     '<button aria-pressed="'+(now.target===value)+'" data-action="'+value+'">'+icon(symbol)+'<span>'+name+'<small>'+desc+'</small></span></button>').join('')+'</div>';
 }
@@ -63,27 +65,30 @@ function needsOriginal(){
 }
 function signingStatus(){
   if(config.keyMode==='error')return 'The saved key is unreadable. Keep it safe and restore a backup in a fresh computer account.';
-  if(needsOriginal())return 'An update requires your original key. Open Advanced to import it or restore a backup.';
-  if(!hasKey())return 'Hackura creates a local key on your first build. For updates, import your original key under Advanced.';
+  if(needsOriginal())return 'An update requires your original key. Open Advanced to recover it.';
+  if(!hasKey())return 'Hackura creates a local key on your first build. For updates, recover your original key under Advanced.';
   const protection=config.keyMode==='system'?'Protected by this computer':'Protected by a local passphrase';
   return protection+' · '+(config.unlocked?'Unlocked for this session':'Unlocks when needed');
 }
 function receiver(build=false){
   const p=config.project;
   const version=p.version?' · '+text(p.version):'';
-  const missing=(p.missing||[]).map(m=>'<li>'+text(m)+'</li>').join('');
-  const description=p.ready?'Project files are ready for a local build.':
-    'Import the missing files from a trusted, authorized package.<ul class="missing">'+missing+'</ul>';
-  const keyActions=hasKey()?button('backup','Back up key'):
-    (config.keyMode==='error'?'':button('restore','Restore backup')+button('kit','Use tester kit key')+button('import','Import key'));
+  const source=row('folder','Receiver source'+version,p.source?'The public source ships with this installer. Hackura checks its files automatically.':'Hackura could not verify the bundled source. Reopen the app or get a fresh copy.',
+    p.source?'<span class="pill ok">Included</span>':'<span class="pill warn">Unavailable</span>');
+  const reports='<p>Local project and private reports</p><div class="path">'+text(config.root)+'</div>';
+  if(!p.ready){
+    const why=p.source?'This release lacks the vendor runtime and authorized projection data required for Android Auto.':'The receiver is disabled until Hackura can verify its files.';
+    return sheet(source+row('shield','Projection unavailable',why+' You can still use Diagnostics to test the screen, input and sound.')+
+      (p.source&&!now.manage?row('box','Optional source build','Check that the included code compiles. This won’t create an installable APK or change the car.',button('build','Build Hackura')):''))+
+      '<details><summary>Advanced</summary>'+reports+(hasKey()?'<div class="hbox">'+button('backup','Back up key')+'</div>':'')+'</details>';
+  }
+  const keyActions=hasKey()?(build?'':button('backup','Back up key')):
+    (config.keyMode==='error'?'':button('restore','Restore backup')+button('kit','Use tester kit key')+button('legacy','Recover older key'));
   const advanced='<details'+(needsOriginal()?' open':'')+'><summary>Advanced</summary>'+
-    '<p>Use only source you trust. A new project replaces the current local source and components. Your signing key stays separate.</p>'+
-    '<div class="hbox">'+button('project','Import folder')+keyActions+'</div>'+
-    '<p>Local project, builds and private reports</p><div class="path">'+text(config.root)+'</div></details>';
-  return sheet(row('folder','Receiver source'+version,description,button('zip','Import ZIP'))+
-    row('shield','Signing key',signingStatus(),hasKey()&&build?button('backup','Back up key'):''))+
+    (keyActions?'<div class="hbox">'+keyActions+'</div>':'')+reports+'</details>';
+  return sheet(source+row('shield','Signing key',signingStatus(),hasKey()&&build?button('backup','Back up key'):''))+
     (build?'<div class="hbox">'+button('build','Build Hackura',now.package?'':'primary',
-      !p.ready||!now.car?.compatible||needsOriginal()||config.keyMode==='error')+'</div>':'')+advanced;
+      !now.car?.compatible||needsOriginal()||config.keyMode==='error')+'</div>':'')+advanced;
 }
 function manage(){
   const diag=now.target==='diagnostic';
@@ -119,17 +124,17 @@ function render(){
       html=title('Set up your head unit','Check your computer and vehicle, then review the app before installing.')+
         '<img class="hero" alt="Illustration of a widescreen dashboard with a navigation route" src="road.svg">'+
         sheet(row('cable','For a vehicle installation','Park safely and have a USB data cable ready. Use only a head unit you own or have permission to test.')+
-        row('display','Trying it at home?','Verify the included Diagnostics app without a car. The wizard includes starter source for Hackura. You supply the matching receiver components.'));
+        row('display','Trying it at home?',config.project.ready?'Verify Diagnostics without a car. The receiver source is included.':'Verify Diagnostics without a car. This release includes the receiver source, but Android Auto projection is unavailable.'));
       actions=button('try','Try Diagnostics','back')+next('Get started');
       break;
     case 1:{
-      const t=now.tools, complete=t.JavaHome&&t.SDK&&t.ADB;
+      const t=now.tools, complete=t.ADB&&(!config.project.ready||(t.JavaHome&&t.SDK));
       const setup=config.nix?button('nix','NixOS instructions '+icon('external')):
         t.ADB?button('prepare','Prepare Hackura'):button('setup','Set up tools');
-      const tip=complete?'Tools are ready. For Hackura, check the receiver files below before leaving Wi-Fi.':
+      const tip=complete?'Ready for connection checks and Diagnostics. You can continue to the vehicle.':
         config.nix?'For missing tools, start Hackura from the Nix development shell.':
         t.ADB?'Ready for connection checks and Diagnostics. Installing your own receiver? Choose Prepare Hackura before leaving Wi-Fi.':
-        'Set up the USB connection tools to continue. Include the APK tools if you plan to build Hackura.';
+        'Set up the USB connection tools to continue.';
       html=title('Prepare your computer','Get ready on Wi-Fi before going to the car. Hackura reuses tools already on this computer.')+tools()+
         note(tip,complete?'ok':'')+
         '<div class="hbox">'+button('doctor','Check tools')+(complete?'':setup)+'</div>'+receiver()+detail();
@@ -152,7 +157,7 @@ function render(){
       break;
     case 4:{
       const diag=now.target==='diagnostic';
-      html=title('Choose an application',diag?'Verify the included test app before reviewing any changes.':'Build, sign and verify the receiver on this computer before installation.')+choices();
+      html=title('Choose an application',diag?'Verify the included test app before reviewing any changes.':config.project.ready?'Build, sign and verify the receiver on this computer before installation.':'Select Diagnostics to run the included display, input and sound tests.')+choices();
       if(diag){
         html+=note('Head Unit Diagnostics 0.1.0 checks display, input and sound. It does not provide Android Auto.')+
           '<div class="hbox">'+button('verify','Verify package')+'</div>';
@@ -167,7 +172,7 @@ function render(){
     }
     case 5:
       html=title('Review installation','Check the model, app and full SHA-256. Cancel if you do not recognize this file, package or device.')+
-        showCar()+packageInfo(now.review.apk)+note(text(now.review.summary)+'<br>Approval expires in three minutes. A manufacturer warning may persist after removal.','warn');
+        showCar()+packageInfo(now.review.apk)+(now.target==='hackura'?note('Keep an encrypted signing backup for updates. Use Manage → Advanced → Back up key after installation.'):'')+note(text(now.review.summary)+'<br>Approval expires in three minutes. A manufacturer warning may persist after removal.','warn');
       actions=button('cancel','Cancel','back')+button('confirm','Install','primary');
       break;
     case 6:
@@ -217,7 +222,7 @@ async function prepareTools(full=false,offerFull=false){
   const t=now.tools, apkMissing=!t.JavaHome||!t.SDK;
   if(t.ADB&&(!full||!apkMissing))return true;
   if(config.nix)throw new Error('Open Hackura in the Nix development shell to use the missing tools.');
-  const optional=offerFull&&apkMissing&&!full;
+  const optional=config.project.ready&&offerFull&&apkMissing&&!full;
   const items=[];
   if(!t.ADB)items.push('Android Platform-Tools (ADB) for USB connections');
   if(full&&apkMissing)items.push('Missing Java and Android tools to build Hackura from source');
@@ -252,14 +257,14 @@ async function credentials(action){
     unlock:['Unlock your signing key','Enter the local passphrase for this computer.','Unlock'],
     backup:['Back up your signing key','Choose a separate passphrase of at least 12 characters. Save the encrypted .hackura-key file somewhere safe. You’ll need both to restore it.','Choose destination'],
     restore:['Restore your signing key','Enter the passphrase you used to encrypt your .hackura-key backup.','Choose backup'],
-    import:['Import your signing key','Use your original .p12 file. Enter its password and private key alias.','Choose key'],
+    legacy:['Recover your signing key','Use your original .p12 file. Enter its password and private key alias.','Choose key'],
     kit:['Use your tester kit key','Select the original owner-signing.p12 file. Hackura will also read owner-signing.pass beside it. Both stay on this computer.','Allow and choose key'],
   }[action];
   const confirm=action==='save'||action==='backup';
   const field=(id,label)=>'<label class="credential">'+label+'<input id="'+id+'" type="password" autocomplete="off" maxlength="4096" spellcheck="false"></label>';
-  let fields=action==='kit'?'':field('secret',action==='import'?'Keystore password':'Passphrase');
+  let fields=action==='kit'?'':field('secret',action==='legacy'?'Keystore password':'Passphrase');
   if(confirm)fields+=field('repeat','Repeat passphrase');
-  if(action==='import')fields+='<label class="credential">Key alias<input id="alias" value="hackura-owner" maxlength="1024" autocomplete="off" spellcheck="false"></label>';
+  if(action==='legacy')fields+='<label class="credential">Key alias<input id="alias" value="hackura-owner" maxlength="1024" autocomplete="off" spellcheck="false"></label>';
   let warning='';
   for(;;){
     const answer=dialog(name,'<p>'+tip+'</p>'+fields+warning,accept);
@@ -271,9 +276,9 @@ async function credentials(action){
     if(!ok)return null;
     if(confirm&&([...secret].length<12||secret!==repeated)){
       warning=note('Enter the same passphrase twice, using at least 12 characters.','warn');
-    }else if(action!=='kit'&&(!secret||(action==='import'&&!alias.trim()))){
+    }else if(action!=='kit'&&(!secret||(action==='legacy'&&!alias.trim()))){
       warning=note('Fill in each field to continue.','warn');
-    }else return action==='import'?[secret,alias,'']:['','',secret];
+    }else return action==='legacy'?[secret,alias,'']:['','',secret];
   }
 }
 
@@ -361,7 +366,7 @@ async function act(key){
     case 'hackura':case 'diagnostic':now.target=key;now.phones=[];now.package=null;break;
     case 'doctor':await task('doctor');break;
     case 'setup':return prepareTools(false,true);
-    case 'prepare':return prepareTools(true);
+    case 'prepare':if(config.project.ready)return prepareTools(true);return;
     case 'connect':
       await task('doctor');
       if(!await prepareTools())return;
@@ -377,18 +382,8 @@ async function act(key){
       try{now.report=(await task('compat')).report}
       catch(e){now.step=2;throw e}
       break;
-    case 'project':case 'zip':{
-      if(config.project.ready&&!await dialog('Replace receiver files?',
-        '<p>Importing replaces the local copy of your receiver files. A source-only kit will also remove the current assets and libraries from this copy. Keep the original files for future use.</p>',
-        'Choose replacement'))return;
-      if(!await bridge.Choose(key))return;
-      now.package=null;
-      config=await bridge.Settings();
-      render();
-      message(config.project.ready?'Receiver files imported.':'Source imported. Add the missing matching components before building.',config.project.ready?'ok':'warn');
-      return;
-    }
-    case 'kit':case 'import':case 'restore':
+    case 'kit':case 'legacy':case 'restore':
+      if(!config.project.ready)return;
       if(!now.tools.JavaHome){
         await task('doctor');
         if(!now.tools.JavaHome&&!await prepareTools(true))return;
@@ -396,7 +391,19 @@ async function act(key){
       return identity(key);
     case 'backup':return identity(key);
     case 'build':case 'verify':{
-      if(key==='build'&&(now.target!=='hackura'||!config.project.ready||!now.car?.compatible||needsOriginal()||config.keyMode==='error'))return;
+      if(key==='build'&&!config.project.ready){
+        if(!config.project.source||now.manage||!(now.step===1||(now.step===4&&now.target==='hackura')))return;
+        const proceed=await dialog('Build the included source?',
+          '<p>This optional check compiles Hackura on your computer. It may require a large download for Java and the Android SDK.</p>'+
+          note('The projection runtime is unavailable. This build cannot produce a working Android Auto APK or install anything on your head unit.','warn'),'Build source');
+        if(!proceed)return;
+        now.package=null;
+        await task('doctor');
+        if(!await prepareTools(true))return;
+        const checked=await task('compile',{target:'hackura'});
+        render();message(checked.summary,'ok');return;
+      }
+      if(key==='build'&&(now.target!=='hackura'||!now.car?.compatible||needsOriginal()||config.keyMode==='error'))return;
       if(key==='verify'&&now.target!=='diagnostic')return;
       now.package=null;
       render();
@@ -406,6 +413,7 @@ async function act(key){
       }
       const r=await task(key);
       now.package=r.apk;
+      if(key==='build'&&now.package)return act('install');
       render();message(r.summary,'ok');return;
     }
     case 'install':{

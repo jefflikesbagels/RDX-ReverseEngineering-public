@@ -363,13 +363,13 @@ jobs:
           if [[ "$GITHUB_REF_NAME" == v0.5.0 ]]; then
             release_flags=(--prerelease --latest=false)
             notes=$(cat <<'NOTES'
-          **Build Hackura in the wizard.** The wizard prepares a local copy of the public starter source. Import a trusted receiver project or the matching authorized assets and native libraries with **Import ZIP**. These private inputs are missing from the public repo and both original tester ZIPs. Select **Build Hackura** to build, sign and verify locally. You still review and approve installation separately.
+          **One desktop app with the public source included.** Hackura prepares and verifies its bundled source automatically. There is no project ZIP, folder selection or APK picker.
 
-          **Keep your signing key.** First-time installs use a new key protected by your computer or a local passphrase. Choose **Back up key** and keep the encrypted file and its passphrase safe. For an update, use **Advanced** to import your original signing key or restore a backup before building. See the [desktop guide](https://github.com/jefflikesbagels/hackura-docs/blob/main/docs/install.md).
+          **This public prerelease can install Head Unit Diagnostics. It cannot install an Android Auto receiver.** The receiver requires a vendor runtime and authorized projection data that are unavailable for this release. **Build Hackura** is an optional local compilation check. It verifies the Java code, Android bytecode and resources without creating an APK or changing your vehicle.
 
           **Portable Windows app.** Download `Hackura.exe` and double-click it. There is no Hackura setup program. If Windows needs WebView2, Hackura asks first, verifies Microsoft’s signature and installs the runtime for you.
 
-          Choose **Try Diagnostics** for an offline check without a car. Choose **Get started** while online to prepare for a USB connection. On Windows and Linux the wizard offers to download missing ADB tools after you accept the Android SDK terms. Java and the larger Android tools are optional for Diagnostics. NixOS uses the pinned development shell.
+          Choose **Try Diagnostics** for an offline check without a car. Choose **Get started** while online to prepare for a USB connection. On Windows and Linux the wizard offers to download missing ADB tools after you accept the Android SDK terms. Diagnostics needs no Java or Android build tools. Select **Build Hackura → Build source** for an optional source check. On NixOS use the pinned development shell for that check.
 
           | Platform | Download from Assets | Instructions |
           | --- | --- | --- |

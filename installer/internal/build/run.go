@@ -37,6 +37,44 @@ type run struct {
 	log func(string)
 }
 
+// CompileSource checks the receiver Java, DEX and Android resources in a
+// disposable directory. It cannot package, sign, or return an APK.
+func CompileSource(ctx context.Context, root, javaHome, sdk string, log func(string)) (err error) {
+	c := Config{Root: root, JavaHome: javaHome, SDK: sdk}
+	p, err := c.prepareInputs(ctx, true)
+	if err != nil {
+		return err
+	}
+	if log == nil {
+		log = func(string) {}
+	}
+	dir, err := os.MkdirTemp("", "hackura-source-*")
+	if err != nil {
+		return err
+	}
+	defer func() {
+		if cleanup := os.RemoveAll(dir); cleanup != nil {
+			err = errors.Join(err, cleanup)
+		}
+	}()
+	r := run{p, dir, log}
+	if err := r.compileDex(ctx); err != nil {
+		return err
+	}
+	// aapt validates the manifest and resource references and generates
+	// Java resource IDs. No -F output archive or runtime inputs are used.
+	if err := r.step(ctx, "aapt", executable(p.tools, "aapt"), "package", "-M", p.manifest,
+		"-I", p.platform, "-S", filepath.Join(p.source, "usb-helper", "res"), "-m", "-J", "."); err != nil {
+		return err
+	}
+	for _, name := range []string{"dex/classes.dex", strings.ReplaceAll(p.name, ".", "/") + "/R.java"} {
+		if info, err := os.Lstat(filepath.Join(dir, name)); err != nil || !info.Mode().IsRegular() || info.Size() == 0 {
+			return errors.New("receiver compilation did not produce DEX and resource identifiers")
+		}
+	}
+	return ctx.Err()
+}
+
 // Run returns the absolute APK path only after all verification steps pass.
 // A unique directory per run prevents a failed build from reusing a stale APK.
 func (c Config) Run(ctx context.Context, log func(string)) (string, error) {
@@ -60,11 +98,6 @@ func (c Config) Run(ctx context.Context, log func(string)) (string, error) {
 		return "", err
 	}
 	r := run{p, dir, log}
-	for _, d := range []string{"classes", "dex"} {
-		if err = os.Mkdir(filepath.Join(dir, d), 0700); err != nil {
-			return "", err
-		}
-	}
 	if err = r.compile(ctx); err != nil {
 		return "", err
 	}
@@ -96,6 +129,18 @@ func (r run) step(ctx context.Context, name string, exe string, args ...string) 
 	}
 	cmd := command(ctx, env, exe, args...)
 	cmd.Dir = r.dir
+	if r.sourceOnly {
+		// Temporary outputs will be deleted. Don't link to a deleted log
+		// or relay compiler output containing project source to the UI.
+		err := cmd.Run()
+		if ctx.Err() != nil {
+			return ctx.Err()
+		}
+		if err != nil {
+			return fmt.Errorf("%s failed during the receiver source check. Check the project files and Android tools", name)
+		}
+		return nil
+	}
 	if name == "sign" && r.signing != nil {
 		// apksigner reads a single line. Never put this secret in argv,
 		// the environment, or a log file, even if the tool echoes it.
@@ -126,17 +171,28 @@ func (r run) step(ctx context.Context, name string, exe string, args ...string) 
 	return closeErr
 }
 
-func (r run) compile(ctx context.Context) error {
+func (r run) compileDex(ctx context.Context) error {
+	for _, d := range []string{"classes", "dex"} {
+		if err := os.Mkdir(filepath.Join(r.dir, d), 0700); err != nil {
+			return err
+		}
+	}
 	compile := []string{"-encoding", "UTF-8", "-source", "7", "-target", "7", "-bootclasspath", r.platform, "-d", "classes"}
+	if r.sourceOnly {
+		compile = append(compile, "-proc:none")
+	}
 	if err := r.step(ctx, "javac", executable(r.java, "javac"), append(compile, r.sources...)...); err != nil {
 		return err
 	}
-	jar := executable(r.java, "jar")
-	if err := r.step(ctx, "jar", jar, "cf", "classes.jar", "-C", "classes", "."); err != nil {
+	if err := r.step(ctx, "jar", executable(r.java, "jar"), "cf", "classes.jar", "-C", "classes", "."); err != nil {
 		return err
 	}
-	if err := r.step(ctx, "d8", executable(r.java, "java"), "-cp", filepath.Join(r.tools, "lib", "d8.jar"),
-		"com.android.tools.r8.D8", "--min-api", "21", "--lib", r.platform, "--output", "dex", "classes.jar"); err != nil {
+	return r.step(ctx, "d8", executable(r.java, "java"), "-cp", filepath.Join(r.tools, "lib", "d8.jar"),
+		"com.android.tools.r8.D8", "--min-api", "21", "--lib", r.platform, "--output", "dex", "classes.jar")
+}
+
+func (r run) compile(ctx context.Context) error {
+	if err := r.compileDex(ctx); err != nil {
 		return err
 	}
 	pack := []string{"package", "-f", "-M", r.manifest, "-I", r.platform, "-F", "unsigned.apk"}
@@ -158,7 +214,7 @@ func (r run) compile(ctx context.Context) error {
 	if err := r.step(ctx, "aapt", executable(r.tools, "aapt"), pack...); err != nil {
 		return err
 	}
-	if err := r.step(ctx, "package", jar, update...); err != nil {
+	if err := r.step(ctx, "package", executable(r.java, "jar"), update...); err != nil {
 		return err
 	}
 	return r.step(ctx, "zipalign", executable(r.tools, "zipalign"), "-f", "4", "unsigned.apk", "aligned.apk")

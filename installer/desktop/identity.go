@@ -128,13 +128,16 @@ func (s *Installer) Identity(action, password, alias, passphrase string) KeyResu
 	switch action {
 	case "prepare":
 		if mode != "none" || s.owner != nil {
-			return KeyResult{Error: "Your previous signing key is missing. Restore a backup or import your original key."}
+			return KeyResult{Error: "Your previous signing key is missing. Restore a backup or recover your original key."}
 		}
 		if err = s.checkFreshInstall(); err != nil {
 			return keyError(err)
 		}
 		id, err = makeIdentity()
-	case "kit", "restore", "import":
+	case "kit", "restore", "legacy":
+		if !s.project().Ready {
+			return KeyResult{Error: "Key recovery is only needed for an installable receiver."}
+		}
 		filter := wr.FileFilter{DisplayName: "PKCS#12 signing key", Pattern: "*.p12"}
 		title := "Select your original signing key"
 		if action == "kit" {
@@ -169,7 +172,7 @@ func (s *Installer) Identity(action, password, alias, passphrase string) KeyResu
 }
 
 func (s *Installer) checkFreshInstall() error {
-	if s.checked == "" || !inspectProject(s.root).Ready {
+	if s.checked == "" || !s.project().Ready {
 		return errors.New("Check the head unit and complete the receiver project before creating a key.")
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), time.Minute)
@@ -180,7 +183,7 @@ func (s *Installer) checkFreshInstall() error {
 		return errors.New("Could not confirm the same head unit. Check the connection again before creating a key.")
 	}
 	if r.Car.Hackura {
-		return errors.New("Hackura is already installed. Restore a backup or import the key used for the original installation.")
+		return errors.New("Hackura is already installed. Restore a backup or recover the key used for the original installation.")
 	}
 	return nil
 }
