@@ -10,25 +10,27 @@ The receiver runs as a separate Android app. Earlier builds demonstrated wired a
 
 ## Downloads
 
-**[Hackura v0.4.0 prerelease](https://github.com/jefflikesbagels/RDX-ReverseEngineering-public/releases/tag/v0.4.0)** · Choose the desktop wizard for your x86-64 computer. It runs in its own window and includes **Head Unit Diagnostics** for display, input and sound checks.
+**[Hackura v0.4.1 prerelease](https://github.com/jefflikesbagels/RDX-ReverseEngineering-public/releases/tag/v0.4.1)** · Choose the desktop wizard for your x86-64 computer. It runs in its own window and includes **Head Unit Diagnostics** for display, input and sound checks.
 
-**The public download does not include a working Android Auto receiver.** Projection requires a trusted signed receiver APK or a separately prepared, authorized project. The repository excludes proprietary libraries, vehicle-specific inputs and signing keys.
+**The public download does not include a working Android Auto receiver.** The desktop wizard builds Hackura from a prepared, authorized source project. The repository excludes proprietary libraries, vehicle-specific inputs and signing keys.
 
 | Platform | Desktop download | Setup guide |
 | --- | --- | --- |
-| Windows 10 or 11 | [Hackura.exe](https://github.com/jefflikesbagels/RDX-ReverseEngineering-public/releases/download/v0.4.0/Hackura.exe) | [Open on Windows](https://github.com/jefflikesbagels/hackura-docs/blob/main/docs/windows.md) |
-| Linux | [Hackura.AppImage](https://github.com/jefflikesbagels/RDX-ReverseEngineering-public/releases/download/v0.4.0/Hackura.AppImage) | [Open the AppImage](https://github.com/jefflikesbagels/hackura-docs/blob/main/docs/linux.md) |
-| NixOS | [Prebuilt Nix closure](https://github.com/jefflikesbagels/RDX-ReverseEngineering-public/releases/download/v0.4.0/hackura-nixos-x86_64.nar.zst) · [Nix source archive](https://github.com/jefflikesbagels/RDX-ReverseEngineering-public/releases/download/v0.4.0/hackura-nixos-source.tar.gz) | [Import or build on NixOS](https://github.com/jefflikesbagels/hackura-docs/blob/main/docs/nixos.md) |
+| Windows 10 or 11 | [Hackura.exe](https://github.com/jefflikesbagels/RDX-ReverseEngineering-public/releases/download/v0.4.1/Hackura.exe) | [Open on Windows](https://github.com/jefflikesbagels/hackura-docs/blob/main/docs/windows.md) |
+| Linux | [Hackura.AppImage](https://github.com/jefflikesbagels/RDX-ReverseEngineering-public/releases/download/v0.4.1/Hackura.AppImage) | [Open the AppImage](https://github.com/jefflikesbagels/hackura-docs/blob/main/docs/linux.md) |
+| NixOS | [Prebuilt Nix closure](https://github.com/jefflikesbagels/RDX-ReverseEngineering-public/releases/download/v0.4.1/hackura-nixos-x86_64.nar.zst) · [Nix source archive](https://github.com/jefflikesbagels/RDX-ReverseEngineering-public/releases/download/v0.4.1/hackura-nixos-source.tar.gz) | [Import or build on NixOS](https://github.com/jefflikesbagels/hackura-docs/blob/main/docs/nixos.md) |
 
 **Windows quick start** · Double-click `Hackura.exe`. Hackura runs directly from the file. If the WebView2 runtime is missing or outdated, Hackura offers to download it, verify Microsoft’s signature and install it. To remove the portable app, delete the file.
 
-**Before going to the car** · Choose **Get started** while online. On Windows and Linux the wizard checks your computer and offers to download missing USB tools (ADB) after you accept the Android SDK terms. It keeps them in your user cache for next time. Only include the larger Java and Android tools if you need to verify or build a receiver. On NixOS use the pinned shell in the setup guide.
+**Before going to the car** · Choose **Get started** while online. On Windows and Linux the wizard checks your computer and offers to download missing USB tools (ADB) after you accept the Android SDK terms. It keeps them in your user cache for next time. Check **Include Hackura APK tools** to prepare for a receiver build. On NixOS use the pinned shell in the setup guide.
 
-**Optional command line** · [Windows CLI (ZIP)](https://github.com/jefflikesbagels/RDX-ReverseEngineering-public/releases/download/v0.4.0/hackura-cli-windows-amd64.zip) · [Linux CLI (tar.gz)](https://github.com/jefflikesbagels/RDX-ReverseEngineering-public/releases/download/v0.4.0/hackura-cli-linux-amd64.tar.gz) · [CLI instructions](https://github.com/jefflikesbagels/hackura-docs/blob/main/docs/cli.md). On Windows, extract the CLI in a separate folder because its filename differs from the desktop app only by capitalization. On NixOS, use the source archive above.
+**Building the receiver** · Follow the [signing and project instructions](https://github.com/jefflikesbagels/hackura-docs/blob/main/docs/install.md) before opening Hackura. On the Application screen, choose **Hackura → Choose folder** and select the project containing `app-source`. **Build from source** compiles, signs and verifies the receiver. Review the result before approving installation.
 
-**Verify your download** · Save [SHA256SUMS](https://github.com/jefflikesbagels/RDX-ReverseEngineering-public/releases/download/v0.4.0/SHA256SUMS) and follow your setup guide to check the file before opening it. The desktop and CLI binaries are unsigned. For a first check, leave the car disconnected and choose **Try Diagnostics** in the wizard.
+**Optional command line** · [Windows CLI (ZIP)](https://github.com/jefflikesbagels/RDX-ReverseEngineering-public/releases/download/v0.4.1/hackura-cli-windows-amd64.zip) · [Linux CLI (tar.gz)](https://github.com/jefflikesbagels/RDX-ReverseEngineering-public/releases/download/v0.4.1/hackura-cli-linux-amd64.tar.gz) · [CLI instructions](https://github.com/jefflikesbagels/hackura-docs/blob/main/docs/cli.md). On Windows, extract the CLI in a separate folder because its filename differs from the desktop app only by capitalization. On NixOS, use the source archive above.
 
-**Standalone diagnostic** · The [Head Unit Diagnostics 0.1.0 APK](https://github.com/jefflikesbagels/RDX-ReverseEngineering-public/raw/refs/tags/v0.4.0/downloads/headunit-diagnostics-0.1.0.apk) is already bundled with the installer. For the separate APK, use its [published SHA-256](https://github.com/jefflikesbagels/hackura-docs/blob/main/docs/diagnostics.md#verify-the-published-apk) and [build report](https://github.com/jefflikesbagels/RDX-ReverseEngineering-public/blob/v0.4.0/downloads/headunit-diagnostics-0.1.0-build.json).
+**Verify your download** · Save [SHA256SUMS](https://github.com/jefflikesbagels/RDX-ReverseEngineering-public/releases/download/v0.4.1/SHA256SUMS) and follow your setup guide to check the file before opening it. The desktop and CLI binaries are unsigned. For a first check, leave the car disconnected and choose **Try Diagnostics** in the wizard.
+
+**Standalone diagnostic** · The [Head Unit Diagnostics 0.1.0 APK](https://github.com/jefflikesbagels/RDX-ReverseEngineering-public/raw/refs/tags/v0.4.1/downloads/headunit-diagnostics-0.1.0.apk) is already bundled with the installer. For the separate APK, use its [published SHA-256](https://github.com/jefflikesbagels/hackura-docs/blob/main/docs/diagnostics.md#verify-the-published-apk) and [build report](https://github.com/jefflikesbagels/RDX-ReverseEngineering-public/blob/v0.4.1/downloads/headunit-diagnostics-0.1.0-build.json).
 
 ## Which vehicles have been tested?
 
