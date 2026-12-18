@@ -56,9 +56,16 @@ func TestIndependentDiscovery(t *testing.T) {
 	}
 }
 
-func TestChecksumAndWindowsPin(t *testing.T) {
-	if !strings.Contains(packages["windows"].cli.url, "win-11076708_") {
-		t.Fatal("unexpected Windows sdkmanager release")
+func TestPackagePinsAndChecksum(t *testing.T) {
+	for os, pkg := range packages {
+		for _, pin := range []download{pkg.adb, pkg.jdk, pkg.buildTools, android33} {
+			if !strings.HasPrefix(pin.url, "https://") || len(pin.digest) != sha256.Size*2 {
+				t.Fatalf("expected HTTPS and SHA-256 for %s", pin.url)
+			}
+		}
+		if !strings.HasSuffix(pkg.buildTools.url, "build-tools_r32-"+os+".zip") {
+			t.Fatalf("unexpected Build-Tools archive for %s", os)
+		}
 	}
 	input := "example"
 	d := download{digest: fmt.Sprintf("%x", sha256.Sum256([]byte(input)))}

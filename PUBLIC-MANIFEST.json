@@ -276,23 +276,23 @@
     },
     {
       "path": "installer/internal/toolchain/download.go",
-      "bytes": 3569,
-      "sha256": "4731f7ebd0125852f7e1fc4c917cb85bbb2e6fad3b23f6481dc4406abf5aff00"
+      "bytes": 3425,
+      "sha256": "4f62f39252d3c556da05c63af98f3c8b92ae2d710a9fee917eff5f64e097b8eb"
     },
     {
       "path": "installer/internal/toolchain/download_test.go",
-      "bytes": 5503,
-      "sha256": "034aec7f40d9146f25d1ada1147b8cee169943c22f09a8d13d5b264ccc15de48"
+      "bytes": 8263,
+      "sha256": "1a4f43c0166df0f7bc9b3700f9384ea4befe11c45834189fdcec36c509f68ae2"
     },
     {
       "path": "installer/internal/toolchain/setup.go",
-      "bytes": 6773,
-      "sha256": "892bb026686bd2c2068c3cac34ed7f76a73ffa9a7a6860acd4f834441f904d04"
+      "bytes": 5668,
+      "sha256": "22623e43185a01298c2faad158896cc81ea113855563ded9d36bb55f3dcb3096"
     },
     {
       "path": "installer/internal/toolchain/toolchain_test.go",
-      "bytes": 5548,
-      "sha256": "c3552277aa6c4efd3f769e3efba394d7fdc085b10d1964883f6173feb88702bc"
+      "bytes": 5830,
+      "sha256": "499e7777ca7b556c648d308a34b1783112549cf413755a3695aa25e27f7a013f"
     },
     {
       "path": "installer/main.go",

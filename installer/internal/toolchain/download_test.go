@@ -166,3 +166,82 @@ func TestNixSkipsPlatformToolsDownload(t *testing.T) {
 		t.Fatalf("expected Nix guidance, got %v", err)
 	}
 }
+
+// Start with a working ADB and JDK, then supply just the two static archives.
+// An interrupted second download must leave no incomplete SDK in the cache.
+func TestSetupDirectSDK(t *testing.T) {
+	root, cache := t.TempDir(), t.TempDir()
+	jdk := filepath.Join(root, "Java Home")
+	for _, name := range []string{"java", "jar", "javac", "keytool"} {
+		stub(t, filepath.Join(jdk, "bin", executable(name)))
+	}
+	stub(t, filepath.Join(root, executable("adb")))
+	t.Setenv("PATH", root)
+	t.Setenv("HOME", root)
+	t.Setenv("JAVA_HOME", jdk)
+	t.Setenv("ANDROID_HOME", "")
+	t.Setenv("ANDROID_SDK_ROOT", "")
+	t.Setenv("XDG_CACHE_HOME", cache)
+	t.Setenv("LOCALAPPDATA", cache)
+	pkg, ok := packages[runtime.GOOS]
+	if !ok || runtime.GOARCH != "amd64" || onNix() || Discover(root).SDK != "" {
+		t.Skip("needs a platform supporting downloads with no complete SDK")
+	}
+	fixtures := make(map[string][]byte)
+	pin := func(url string, names ...string) download {
+		var b bytes.Buffer
+		z := zip.NewWriter(&b)
+		for _, name := range names {
+			h := &zip.FileHeader{Name: "android/" + name}
+			h.SetMode(0755)
+			entry, err := z.CreateHeader(h)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if _, err = io.WriteString(entry, "fixture"); err != nil {
+				t.Fatal(err)
+			}
+		}
+		if err := z.Close(); err != nil {
+			t.Fatal(err)
+		}
+		fixtures[url] = b.Bytes()
+		return download{url, fmt.Sprintf("%x", sha256.Sum256(b.Bytes()))}
+	}
+	platform := android33
+	t.Cleanup(func() { packages[runtime.GOOS] = pkg; android33 = platform })
+	android33 = pin(platform.url, "android.jar")
+	testPkg := pkg
+	testPkg.buildTools = pin(pkg.buildTools.url, executable("aapt"), executable("zipalign"), "lib/d8.jar", "lib/apksigner.jar")
+	packages[runtime.GOOS] = testPkg
+	calls := 0
+	intercept(t, func(req *http.Request) (*http.Response, error) {
+		calls++
+		data, ok := fixtures[req.URL.String()]
+		if !ok {
+			t.Fatalf("unexpected request %s", req.URL)
+		}
+		if calls == 2 {
+			data = []byte("bad archive")
+		}
+		return &http.Response{StatusCode: 200, Body: io.NopCloser(bytes.NewReader(data)), ContentLength: int64(len(data))}, nil
+	})
+	if err := Setup(context.Background(), root, nil); err == nil || !strings.Contains(err.Error(), "checksum") {
+		t.Fatalf("expected checksum failure: %v", err)
+	}
+	want := filepath.Join(cache, "hackura", "sdk")
+	if _, err := os.Stat(want); !os.IsNotExist(err) {
+		t.Fatalf("published incomplete SDK: %v", err)
+	}
+	for i := 0; i < 2; i++ {
+		if err := Setup(context.Background(), root, nil); err != nil {
+			t.Fatal(err)
+		}
+		if got := Discover(root); got.SDK != want || got.JavaHome != jdk || got.ADB != filepath.Join(root, executable("adb")) {
+			t.Fatalf("unexpected tools %+v", got)
+		}
+	}
+	if calls != 4 {
+		t.Fatalf("unexpected number of downloads: %d", calls)
+	}
+}

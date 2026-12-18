@@ -2,7 +2,6 @@ package toolchain
 
 import (
 	"context"
-	"crypto/sha1"
 	"crypto/sha256"
 	"errors"
 	"fmt"
@@ -106,10 +105,6 @@ func (p *downloadProgress) Write(b []byte) (int, error) {
 
 func (d download) verify(dst io.Writer, src io.Reader) error {
 	hash := sha256.New()
-	// Google publishes SHA-1 for the pinned command-line tools archives.
-	if len(d.digest) == sha1.Size*2 {
-		hash = sha1.New()
-	}
 	const maxSize = 384 << 20
 	n, err := io.Copy(io.MultiWriter(dst, hash), io.LimitReader(src, maxSize+1))
 	if err != nil {
