@@ -5,14 +5,19 @@
   "note": "Public Go installer, receiver sources, diagnostics, host tests and documentation. The research-pre-phase-3 tag preserves the earlier tree. Private inputs and local build outputs are excluded.",
   "files": [
     {
+      "path": ".github/workflows/validate.yml",
+      "bytes": 2376,
+      "sha256": "3e521459d4b644cc9115190cfca250017f04de9698bccb6ec24867c33e615c1d"
+    },
+    {
       "path": ".gitignore",
       "bytes": 666,
       "sha256": "cebd8642d02e943c18410e1a51062fe57f1327f7b157b3822c7948299ff1a294"
     },
     {
       "path": "CHANGELOG.md",
-      "bytes": 1302,
-      "sha256": "c42aa3b265299991869c7be7156d3259837964cc5ee2de8b45b9b1d7b775f5d1"
+      "bytes": 1469,
+      "sha256": "c89187d17109f1b5a618bdad35f2ade401d438d5594e6eeb433847fc024721aa"
     },
     {
       "path": "README.md",
@@ -21,8 +26,8 @@
     },
     {
       "path": "START-HERE.md",
-      "bytes": 3152,
-      "sha256": "71b410a23494d3abb6101495c61e8282a241cced5e7052c3a497cd7a6817af95"
+      "bytes": 3867,
+      "sha256": "d890d30e705e41df921e60e8188bf3b9f68b051c6e1c2f7089fa098b619286b0"
     },
     {
       "path": "diagnostic-app/AndroidManifest.xml",

@@ -27,6 +27,12 @@ go test -count=1 -v ./...
 
 The installer tests use simulated devices. To test APK compilation with disposable keys, see [Android integration tests](installer/README.md#troubleshooting-and-tests). For the standalone Nix package, run `nix-build` in `installer/`. To validate the development shell without entering it, run `nix-instantiate shell.nix` there.
 
+## Automated validation
+
+The [validation workflow](.github/workflows/validate.yml) runs on pushes to `main` and `phase-*` branches, pull requests targeting `main` and manual dispatch. It uses read-only repository access. Windows and Linux jobs build the CLI and embedded GUI, run the installer tests and JDK 17 receiver checks, and verify the public diagnostic APK. Linux also checks the file inventory.
+
+The Nix job on a Linux runner builds the pinned Nix package, runs the resulting executable and evaluates the NixOS development shell. It does not boot a vehicle or a NixOS VM. Android signing tests remain opt-in for local development. GitHub may require the fork owner to enable workflows in the Actions tab.
+
 ## Update the public inventory
 
 [PUBLIC-MANIFEST.json](PUBLIC-MANIFEST.json) lists the path, byte count and SHA-256 of every tracked file except the inventory itself. The [manifest command](tests/cmd/manifest/main.go) reads the Git index so local line endings, untracked build outputs and private working directories do not change the recorded hashes.

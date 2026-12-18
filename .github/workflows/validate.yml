@@ -1,0 +1,78 @@
+name: Validate Hackura
+
+on:
+  push:
+    branches: [main, 'phase-*']
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: validate-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  native:
+    name: ${{ matrix.name }} build and tests
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: Linux, os: ubuntu-latest, bin: hackura }
+          - { name: Windows, os: windows-latest, bin: hackura.exe }
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 # v6
+        with:
+          go-version: stable
+          cache: false
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Verify public file inventory
+        if: runner.os == 'Linux'
+        working-directory: tests
+        run: go run ./cmd/manifest
+      - name: Run the Java receiver checks
+        working-directory: tests
+        shell: bash
+        run: |
+          go vet ./...
+          go test -count=1 -v ./...
+      - name: Build and test the installer with simulated devices
+        working-directory: installer
+        shell: bash
+        env:
+          CGO_ENABLED: '0'
+        run: |
+          go vet ./...
+          go test -count=1 ./...
+          go build -trimpath -o "${{ matrix.bin }}" .
+          "./${{ matrix.bin }}" --version
+          "./${{ matrix.bin }}" verify --target diagnostic
+
+  nix:
+    name: NixOS package and development shell
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: cachix/install-nix-action@3dc140bfc76c49fbd4dd958429132e3746bcb086 # v31
+      - name: Evaluate the pinned shell and build the Nix package
+        working-directory: installer
+        shell: bash
+        run: |
+          nix-instantiate shell.nix
+          package="$(nix-build default.nix --no-out-link)"
+          "$package/bin/hackura" --version
+          "$package/bin/hackura" verify --target diagnostic
