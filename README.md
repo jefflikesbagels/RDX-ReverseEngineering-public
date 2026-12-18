@@ -6,14 +6,14 @@
 
 *Fill the whole screen. Go wireless without a dongle. Point with your finger, not arrow keys.*
 
-**🧪 Status: compatibility testing — there is no public installer yet.**
-Last updated 2026‑12‑09 · Not affiliated with Honda, Acura, or Google.
+**Compatibility testing · [Go installer for Windows, Linux and NixOS](installer/README.md)**
+Last updated 2026‑12‑18 · Not affiliated with Honda, Acura, or Google.
 
 </div>
 
 ---
 
-> **You can't download and install Hackura today.** It's experimental research, built and tested on a single owner's own car. This page explains what it does, what it deliberately can't do, and where the project stands — in plain language.
+> This fork includes the **[Hackura Installer](installer/README.md)** with a local browser GUI and CLI. You can verify and build the public diagnostics app here. Installing the Hackura receiver requires a trusted local APK or a separately prepared project. The vehicle tests below describe the receiver, and the new Go installer still needs hardware validation.
 
 ## Contents
 
@@ -72,16 +72,16 @@ Hackura does **not** replace or modify your car's built‑in Android Auto, or an
 
 ## Where the project stands
 
-Hackura is **experimental research**, built and car‑tested on real vehicles — **two so far** (a 2019 and a 2021 Acura RDX, owned and driven by different people). There is still **no installer to download yet**, for two honest reasons:
+Hackura is **experimental research**, built and car‑tested on real vehicles — **two so far** (a 2019 and a 2021 Acura RDX, owned and driven by different people). The public checkout does not include a ready-to-install Hackura receiver.
 
 1. **It's still being tested.** Every change is flashed to a real car and checked one at a time. Compatibility across model years and firmware versions hasn't been worked out yet.
-2. **It can't ship as one app for everyone.** Making Android Auto run this way depends on material that lives inside *your own car*. An app that already contained that material couldn't be handed out. The plan is a **setup tool** each owner runs once to build their own copy from their own vehicle — and that tool isn't released yet either.
+2. **It can't ship as one app for everyone.** Making Android Auto run this way depends on material that lives inside *your own car*. An app that already contained that material couldn't be handed out. The Go installer works with prepared local build inputs or a signed APK.
 
 When something is ready for wider testing, it will be announced here.
 
 ## Can I try it on my car?
 
-**Not yet** — there's no public installer today. But compatibility testing has started, and so far it's going well.
+The [Go installer](installer/README.md) can check your head unit and run the installation workflow for a prepared app. The separate [diagnostic app](diagnostic-app/README.md) tests screen geometry, controls and sound without Android Auto.
 
 **What matters is the head unit, not the model year.** These cars use a Gen1 "D‑generation" touchpad head unit (Android 5.1.1, 1920×720). Any RDX or TLX on that same head unit should behave the same — which is exactly what the testing is confirming.
 
@@ -95,7 +95,7 @@ When something is ready for wider testing, it will be announced here.
 
 **🚫 Out of scope** — the refreshed **2022+ RDX / MDX** and the **2025+ MDX** already have full‑screen Android Auto built in (a newer head unit, or a different operating system), so they don't need Hackura and it won't run on them.
 
-Not sure which head unit you have? The installer's **Compatibility check** reads it (installs nothing) and produces a report — that's the first step to adding your car to the list.
+Not sure which head unit you have? The installer's **Check unit** action reads it (installs nothing) and produces a report — that's the first step to adding your car to the list.
 
 ➡️ More detail: **[What works today](CURRENT-FINDINGS.md)** · **[Latest build & test plan](LATEST-TEST-PLAN.md)**
 
@@ -103,11 +103,11 @@ Not sure which head unit you have? The installer's **Compatibility check** reads
 
 ## Good to know
 
-- **Honda shows a "Non‑authorized app" warning.** Because Hackura isn't signed by Honda, the head unit shows a *"Non‑authorized by Honda"* message — this is expected for any app the carmaker didn't sign, and it's harmless. Hackura dismisses it for you automatically. (Just never tap **"Remove all"** on that warning — that uninstalls Hackura.) If you ever want the message gone completely, the installer's **Uninstall** puts the car back to stock, and ticking **"Return to stock"** during uninstall also clears Honda's warning history so the message stops appearing — worth doing only if you don't plan to reinstall, since installing any app again brings the warning back. This hasn't been tested alongside an active **AcuraLink** subscription, but we have no reason to expect it interferes.
+- **Honda may show a warning about unauthorized apps.** Read it before acting. **Remove all** can uninstall apps. The Go installer leaves manufacturer warnings and system settings unchanged. Review the [removal procedure](installer/README.md#use-the-gui) before uninstalling.
 
-- **Nothing proprietary is redistributed.** Hackura's own code is ours — it contains no Honda or Google proprietary code. The handful of vehicle‑specific pieces it needs are read **from your own car over ADB** when you build your own copy; they come from the car you already own, and are never shipped or shared by the project. That's also why there can't be one shared download — your copy is built from your car.
+- **Private project files stay local.** This fork excludes proprietary libraries, vehicle-specific inputs and owner signing keys. Do not share working directories or receiver APKs.
 
-- **You can send logs to help.** Hackura can **save a log on the car** that you hand to the developer to diagnose problems and improve compatibility (**Save logs** in the app, or **Copy car logs** in the installer). Right now, testing is focused on two things, and these logs are what move them forward:
+- **You can send logs to help.** Hackura can **save a log on the car** that you hand to the developer to diagnose problems and improve compatibility (**Save logs** in the app, or **Copy logs** in the installer). Right now, testing is focused on two things, and these logs are what move them forward:
   1. **Wireless Android Auto stability** — chasing occasional audio/video freezing.
   2. **Car compatibility** — confirming which vehicles work (see the list above).
 
@@ -117,7 +117,7 @@ Not sure which head unit you have? The installer's **Compatibility check** reads
 
 ## For developers
 
-This repository is a **sanitized research snapshot** — the source, the findings, and the reasoning behind each change. It is **not** a packaged app and does **not** contain the working receiver, any installer, vendor libraries, or protocol credentials.
+This fork adds a [Go installer](installer/README.md) to the public research snapshot. The original Java sources and research scripts remain available. The installer uses the Java and Android tools directly, without PowerShell.
 
 - 🧭 **[START-HERE.md](START-HERE.md)** — a map of the whole repo
 - 🔧 **[Porting to another car](PORTING.md)** — an honest rundown of what adapting it involves

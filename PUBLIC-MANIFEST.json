@@ -1,13 +1,13 @@
 {
-  "snapshotDate": "2026-12-09",
+  "snapshotDate": "2026-12-18",
   "privateHistoryIncluded": false,
   "sanitized": true,
-  "note": "Curated end-user snapshot: receiver source, docs, diagnostic app, tools and scripts. Raw research/evidence kept in the private repository.",
+  "note": "Public research snapshot with Go installer, diagnostic app, tools and documentation. Private receiver inputs and local build outputs are excluded.",
   "files": [
     {
       "path": ".gitignore",
-      "bytes": 436,
-      "sha256": "1b25f3b7704ea938df874ecec4cb4b1207e357455be0240c823e112f436db301"
+      "bytes": 666,
+      "sha256": "cebd8642d02e943c18410e1a51062fe57f1327f7b157b3822c7948299ff1a294"
     },
     {
       "path": "CURRENT-FINDINGS.md",
@@ -26,13 +26,13 @@
     },
     {
       "path": "README.md",
-      "bytes": 9414,
-      "sha256": "3a7f171afc97a0f34b3fe430a71b1ad4b4f9bf9635f8396b626854075e5fd587"
+      "bytes": 8804,
+      "sha256": "c449202844a71c4abcc7b8bd247c549712219e7d6968ac62b77d851de4db2a64"
     },
     {
       "path": "START-HERE.md",
-      "bytes": 2452,
-      "sha256": "4d22427e8a3aab0855d0951817a769cf684847c328c2fbee4635db7ecc27a5d2"
+      "bytes": 2612,
+      "sha256": "edeb35e709276dd790d74f2427e4593aba46fd946c8363475a827b7f2a24f3be"
     },
     {
       "path": "analysis/parallel-aa-receiver/src/com/google/android/projection/common/BufferPool.java",
@@ -221,8 +221,8 @@
     },
     {
       "path": "diagnostic-app/README.md",
-      "bytes": 4271,
-      "sha256": "9d5270bd59754530d78166c8e198e595ad074545c9595f96b055eba9f251b313"
+      "bytes": 4574,
+      "sha256": "9c37250ca8af9cd8b3d233259963e3cc16e34546a90ebe9df4c58b7ecef04792"
     },
     {
       "path": "diagnostic-app/VALIDATION.md",
@@ -243,6 +243,151 @@
       "path": "downloads/headunit-diagnostics-0.1.0.apk",
       "bytes": 16731,
       "sha256": "6727ea2dbbd93f19e477dc9467573adfce50a9081c1b889be771c31e03718473"
+    },
+    {
+      "path": "installer/README.md",
+      "bytes": 10692,
+      "sha256": "4e5ef966da6372f78039cf6732369b285a8f2f786fe969b32d2bf274ea33a476"
+    },
+    {
+      "path": "installer/default.nix",
+      "bytes": 1184,
+      "sha256": "e70e4a7f8e4ec6bd84191fe2854ebe92ac00a5dd0502339dacd4c0075343b807"
+    },
+    {
+      "path": "installer/go.mod",
+      "bytes": 83,
+      "sha256": "441ab67fb78392edeff59a5d70bae9e05acdef9218c90beb916317ae12cb6052"
+    },
+    {
+      "path": "installer/internal/app/app.go",
+      "bytes": 9792,
+      "sha256": "3cf6d635692ebb7e476b067b618bf772b65b44138c5e1e0c8a89865a74830364"
+    },
+    {
+      "path": "installer/internal/app/app_test.go",
+      "bytes": 7868,
+      "sha256": "63403e8a5125416d2840273e4e18de131f51ec1a4836ea1843984686bc0bd8b1"
+    },
+    {
+      "path": "installer/internal/artifact/artifact.go",
+      "bytes": 5320,
+      "sha256": "251da7be049686f07d6039135176064f62da581e85653d9edde74e91c2f7f30d"
+    },
+    {
+      "path": "installer/internal/artifact/artifact_test.go",
+      "bytes": 2310,
+      "sha256": "857eeb5097392098a3d0543fc7a69c27783c142580e76571e9cc05aa9f8be7f2"
+    },
+    {
+      "path": "installer/internal/build/build_test.go",
+      "bytes": 4697,
+      "sha256": "401392b7d8cc675c7bc0bbeb3b17bd6dc63d5c6db43c11003b5b71696c972bc3"
+    },
+    {
+      "path": "installer/internal/build/integration_test.go",
+      "bytes": 2861,
+      "sha256": "b125474425ed3775bf54d3264fc709566bd15eede5366ca46bbc7e6c9ef6b36c"
+    },
+    {
+      "path": "installer/internal/build/project.go",
+      "bytes": 7775,
+      "sha256": "0dc898958a83d3cc96c41c79614f9e421af070454c52fa3e48e06001705bb448"
+    },
+    {
+      "path": "installer/internal/build/report.go",
+      "bytes": 3787,
+      "sha256": "0da2cf2b2f47db926975557c5fe336c97ef869871ffa7d05e04ee3a505856412"
+    },
+    {
+      "path": "installer/internal/build/run.go",
+      "bytes": 6311,
+      "sha256": "463ecb4d608e25837a51a3e8eb127ebff3ea6b6a59604d305397b0c7fa8c2c37"
+    },
+    {
+      "path": "installer/internal/device/device.go",
+      "bytes": 8534,
+      "sha256": "1f6aa7ba55c41e892a24c1aa398a2ee20c81c9bb574c2666323eb99e0d3d27eb"
+    },
+    {
+      "path": "installer/internal/device/device_test.go",
+      "bytes": 6095,
+      "sha256": "5da32eec8933e372688089bd12e07c2f0ca9c6714e3e766257212560fb218d5b"
+    },
+    {
+      "path": "installer/internal/device/hackura.go",
+      "bytes": 7196,
+      "sha256": "518d503a9a5979b5ad89182f6c96b8fe3f20e8e089a61d19dcb0397407eeb879"
+    },
+    {
+      "path": "installer/internal/device/hackura_test.go",
+      "bytes": 4366,
+      "sha256": "38cf2357e6065bbdaca88e88ba393a60491a1709ef225dd8f552583f30cfee4c"
+    },
+    {
+      "path": "installer/internal/gui/assets/app.js",
+      "bytes": 8863,
+      "sha256": "850b319936f1f0f82da12309fad835c2e0c0bf1c33e66bc62ba8a5444c6abf7d"
+    },
+    {
+      "path": "installer/internal/gui/assets/index.html",
+      "bytes": 7911,
+      "sha256": "f1450ee1bae85243316e263ddc979b85ef2f7addc949d54b1aec96800c8715a1"
+    },
+    {
+      "path": "installer/internal/gui/assets/style.css",
+      "bytes": 7583,
+      "sha256": "7a7777e1306614d43e3926dace55095662450165ca7ac2998894518fb42111bf"
+    },
+    {
+      "path": "installer/internal/gui/gui.go",
+      "bytes": 4849,
+      "sha256": "da4f6d5b5025865ba07db2320f9e85b382c00104fe9c1b7172e698235203dce9"
+    },
+    {
+      "path": "installer/internal/gui/gui_test.go",
+      "bytes": 2376,
+      "sha256": "5aa35775573875c9486848a9ecb519bda58c7419a1f9e40f0e5e644cb5b19a5d"
+    },
+    {
+      "path": "installer/internal/toolchain/archive.go",
+      "bytes": 2243,
+      "sha256": "9f04c7cdb2a6618c733e1cf8e5333dbcbd17343c9ae686bf0b49f8f8b8c2645e"
+    },
+    {
+      "path": "installer/internal/toolchain/discover.go",
+      "bytes": 4462,
+      "sha256": "953210604bdc8a38fa06fdfe0f52c3c606b7a50f2324905fa7d628bf03f29932"
+    },
+    {
+      "path": "installer/internal/toolchain/setup.go",
+      "bytes": 6958,
+      "sha256": "726a565da81c3608ad61e8e248a800127e3ba44b66f8ee6727be5ce86e401b34"
+    },
+    {
+      "path": "installer/internal/toolchain/toolchain_test.go",
+      "bytes": 5548,
+      "sha256": "c3552277aa6c4efd3f769e3efba394d7fdc085b10d1964883f6173feb88702bc"
+    },
+    {
+      "path": "installer/main.go",
+      "bytes": 4706,
+      "sha256": "e5c3d3d72169365028464f40c859e9a9f0363f05e83412e43ee4e4b1f3bd328a"
+    },
+    {
+      "path": "installer/main_test.go",
+      "bytes": 910,
+      "sha256": "c12a65af262d746b6d36c8e18db1d626e330f4cbfe1d7f2abea4c48ac3643322"
+    },
+    {
+      "path": "installer/nixpkgs.nix",
+      "bytes": 265,
+      "sha256": "5cc34f269e316254b21a55056f31aa9d8756cb23d6d70e81551f02b9acae18d8"
+    },
+    {
+      "path": "installer/shell.nix",
+      "bytes": 924,
+      "sha256": "6e4152a04eae8a7ac44249a3351c6ab5c1428c12114242cc88d5e4458f034b14"
     },
     {
       "path": "scripts/Analyze-RdxArchives.ps1",
