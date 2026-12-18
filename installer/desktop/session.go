@@ -16,14 +16,15 @@ import (
 	wr "github.com/wailsapp/wails/v2/pkg/runtime"
 )
 
-// Installer binds only native pickers and the same limited actions as the CLI.
-// Paths come from the desktop picker, a verified build or our private temp dir.
+// The wizard accepts a project directory. The only installable files are
+// the bundled diagnostic and the receiver built in this session.
 type Installer struct {
-	ctx                      context.Context
-	engine                   app.Engine
-	mu                       sync.Mutex
-	home, root, apk, bundled string
-	checked                  string
+	ctx                 context.Context
+	engine              app.Engine
+	mu                  sync.Mutex
+	home, root, bundled string
+	built               artifact.APK
+	checked             string
 }
 
 type Settings struct {
@@ -96,8 +97,6 @@ func (s *Installer) Choose(kind string) (string, error) {
 	var path string
 	var err error
 	switch kind {
-	case "apk":
-		path, err = wr.OpenFileDialog(s.ctx, wr.OpenDialogOptions{Title: "Select your trusted signed Hackura APK", Filters: []wr.FileFilter{{DisplayName: "Android package (*.apk)", Pattern: "*.apk"}}})
 	case "project":
 		path, err = wr.OpenDirectoryDialog(s.ctx, wr.OpenDialogOptions{Title: "Choose a prepared project you trust"})
 	case "default":
@@ -108,12 +107,8 @@ func (s *Installer) Choose(kind string) (string, error) {
 	if err != nil || path == "" {
 		return "", err
 	}
-	if kind == "apk" {
-		s.apk = path
-	} else {
-		s.root = path
-		s.apk = ""
-	}
+	s.root = path
+	s.built = artifact.APK{}
 	s.engine = app.Engine{}
 	return path, nil
 }
@@ -126,27 +121,31 @@ func (s *Installer) Run(req app.Request) Response {
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Minute)
 	defer cancel()
 	req.Root = s.root
+	diag := req.Target == "diagnostic"
+	if !diag && req.APK != "" {
+		return Response{Error: "Build Hackura from source in this wizard."}
+	}
 	req.APK = ""
-	if req.Action == "verify" || req.Action == "install" {
-		if req.Target == "diagnostic" {
+	switch req.Action {
+	case "verify", "install":
+		if diag {
 			req.APK = s.bundled
 			data, err := os.ReadFile(s.bundled)
 			if err != nil || fmt.Sprintf("%x", sha256.Sum256(data)) != artifact.DiagnosticHash {
 				return Response{Error: "The diagnostic package changed. Close and reopen Hackura."}
 			}
-		} else if s.apk != "" {
-			req.APK = s.apk
 		} else {
-			return Response{Error: "Choose a signed Hackura APK or build one first."}
+			if req.Action == "verify" || s.built.Path == "" {
+				return Response{Error: "Build Hackura from source first. The build verifies the receiver automatically."}
+			}
+			req.APK = s.built.Path
 		}
-	}
-	if req.Action == "build" {
+	case "build":
+		s.built = artifact.APK{}
 		if req.Target != "hackura" || s.root == s.home {
-			return Response{Error: "Choose a prepared Hackura project first."}
+			return Response{Error: "Choose a prepared Hackura source project first."}
 		}
-		s.apk = ""
-	}
-	if req.Action == "auto" {
+	case "auto":
 		return Response{Error: "Use Build from source, then Review install."}
 	}
 	log := func(text string) {
@@ -162,10 +161,23 @@ func (s *Installer) Run(req app.Request) Response {
 		}
 	}
 	if err != nil {
+		if req.Action == "install" && !diag && result.APK == nil {
+			s.built = artifact.APK{}
+			return Response{Error: err.Error() + ". Build from source again."}
+		}
 		return Response{result, err.Error()}
 	}
+	if req.Action == "install" && !diag {
+		// The engine re-verifies the file for review and snapshots the exact
+		// reviewed bytes on confirmation. Bind that review to our own build.
+		if result.APK == nil || result.APK.Path != s.built.Path || result.APK.SHA256 != s.built.SHA256 {
+			s.engine = app.Engine{}
+			s.built = artifact.APK{}
+			return Response{Error: "The receiver is missing or no longer matches this build. Build from source again."}
+		}
+	}
 	if req.Action == "build" && result.APK != nil {
-		s.apk = result.APK.Path
+		s.built = *result.APK
 	}
 	if req.Action == "install" && (s.checked == "" || result.Car == nil || result.Car.Serial != s.checked) {
 		s.engine = app.Engine{}

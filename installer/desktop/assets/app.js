@@ -14,7 +14,7 @@ const note = (msg,kind='') => '<div class="note '+kind+'">'+msg+'</div>';
 const stepNames = ['Welcome','Computer','Connect','Compatibility','Application','Review','Finish'];
 const next = (label='Continue',key='next',disabled=false) => button(key,label+' '+icon('arrow'),'primary',disabled);
 const back = () => button('back','Back','back');
-const now = {step:0,manage:false,target:'diagnostic',car:null,tools:{},package:null,phones:[],report:'',path:'',review:null};
+const now = {step:0,manage:false,target:'diagnostic',car:null,tools:{},package:null,phones:[],report:'',review:null};
 let bridge, config, busy=false;
 const trail = [];
 function activity(line){
@@ -38,11 +38,12 @@ function tools(){
   return sheet([['cable','Android Debug Bridge','ADB'],['laptop','JDK 17','JavaHome'],['box','Android SDK 33','SDK']].map(([symbol,name,field])=>{
     const path=now.tools[field];
     const label=path?'Ready':path==null?'Checking…':field==='ADB'?'Missing':'Optional';
-    return row(symbol,name,path?text(path):field==='ADB'?'Connects your computer to the car.':'Used only to verify or build a Hackura APK.','<span class="pill '+(path?'ok':'')+'">'+label+'</span>');
+    return row(symbol,name,path?text(path):field==='ADB'?'Connects your computer to the car.':'Used to build Hackura from source.','<span class="pill '+(path?'ok':'')+'">'+label+'</span>');
   }).join(''));
 }
 function choices(){
-  return '<div class="choices">'+[['diagnostic','display','Diagnostics','Included display, input and sound test'],['hackura','box','Hackura','Your signed APK or prepared project']].map(([value,symbol,name,desc])=>
+  const receiver=now.manage?'Manage the installed receiver':'Build the receiver from source';
+  return '<div class="choices">'+[['diagnostic','display','Diagnostics','Included display, input and sound test'],['hackura','box','Hackura',receiver]].map(([value,symbol,name,desc])=>
     '<button aria-pressed="'+(now.target===value)+'" data-action="'+value+'">'+icon(symbol)+'<span>'+name+'<small>'+desc+'</small></span></button>').join('')+'</div>';
 }
 function showCar(){
@@ -91,7 +92,7 @@ function render(){
       html=title('Set up your head unit','Check your computer and vehicle, then review the app before installing.')+
         '<img class="hero" alt="Illustration of a widescreen dashboard with a navigation route" src="road.svg">'+
         sheet(row('cable','For a vehicle installation','Park safely and have a USB data cable ready. Use only a head unit you own or have permission to test.')+
-        row('display','Trying it at home?','Verify the included Diagnostics app without a car. Android Auto requires your own trusted Hackura package.'));
+        row('display','Trying it at home?','Verify the included Diagnostics app without a car. To build Hackura, you’ll need a prepared receiver source project.'));
       actions=button('try','Try Diagnostics','back')+next('Get started');
       break;
     case 1:{
@@ -101,7 +102,7 @@ function render(){
       const tip=complete?'Ready for Diagnostics and Hackura. You can continue to the vehicle.':
         config.nix?'For missing tools, start Hackura from the Nix development shell.':
         t.ADB?'Ready for connection checks and Diagnostics. Installing your own receiver? Choose Prepare Hackura before leaving Wi-Fi.':
-        'Set up the USB connection tools to continue. You can download the optional APK tools at the same time.';
+        'Set up the USB connection tools to continue. Include the APK tools if you plan to build Hackura.';
       html=title('Prepare your computer','Get ready on Wi-Fi before going to the car. Hackura reuses tools already on this computer.')+tools()+
         note(tip,complete?'ok':'')+
         '<div class="hbox">'+button('doctor','Check tools')+(complete?'':setup)+'</div>'+folder()+detail();
@@ -124,11 +125,17 @@ function render(){
       break;
     case 4:{
       const diag=now.target==='diagnostic';
-      html=title('Choose an application','Verify the package on this computer before reviewing any changes.')+choices();
-      if(diag)html+=note('Head Unit Diagnostics 0.1.0 checks display, input and sound. It does not provide Android Auto.');
-      else html+=sheet(row('box','Signed receiver package',text(now.path||'Select a trusted Hackura APK from your computer.'),button('apk','Choose APK'))) +
-        '<details><summary>Build from source</summary><p>Select a trusted, prepared owner project. Set HACKURA_SIGNING_PASSWORD privately before starting the installer. Keep your original signing key for updates.</p><div class="path">'+text(config.root)+'</div><div class="hbox">'+button('project','Choose folder')+button('build','Build from source','',config.root===config.home)+'</div></details>';
-      html+='<div class="hbox">'+button('verify','Verify package','',!diag&&!now.path)+'</div>';
+      html=title('Choose an application',diag?'Verify the included test app before reviewing any changes.':'Build, sign and verify the receiver on this computer before installation.')+choices();
+      if(diag){
+        html+=note('Head Unit Diagnostics 0.1.0 checks display, input and sound. It does not provide Android Auto.')+
+          '<div class="hbox">'+button('verify','Verify package')+'</div>';
+      }else{
+        const selected=config.root!==config.home;
+        const project=selected?'<span class="path">'+text(config.root)+'</span>':'Choose the trusted project folder containing <code>app-source</code>.';
+        html+=sheet(row('folder','Receiver source project',project,button('project','Choose folder'))) +
+          note('Set <code>HACKURA_SIGNING_PASSWORD</code> privately before opening Hackura. For updates, use the original signing key.')+
+          '<div class="hbox">'+button('build','Build from source',now.package?'':'primary',!selected)+'</div>';
+      }
       if(now.package)html+=packageInfo(now.package);
       html+=detail();
       actions+=next('Review install','install',!now.package);
@@ -189,10 +196,10 @@ async function prepareTools(full=false,offerFull=false){
   const optional=offerFull&&apkMissing&&!full;
   const items=[];
   if(!t.ADB)items.push('Android Platform-Tools (ADB) for USB connections');
-  if(full&&apkMissing)items.push('Missing Java and Android tools to verify or build your Hackura APK');
+  if(full&&apkMissing)items.push('Missing Java and Android tools to build Hackura from source');
   const body='<p>Hackura will download these tools to your user account and reuse them next time.</p>'+
     '<ul class="downloads">'+items.map(item=>'<li>'+item+'</li>').join('')+'</ul>'+
-    (optional?'<label class="extraTools"><input type="checkbox" id="includeAPK"><span>Include Hackura APK tools<small>Get JDK 17 and the Android SDK for your own receiver. Skip this larger download for Diagnostics.</small></span></label>':'')+
+    (optional?'<label class="extraTools"><input type="checkbox" id="includeAPK"><span>Include Hackura APK tools<small>Get JDK 17 and the Android SDK to build the receiver. Skip this larger download for Diagnostics.</small></span></label>':'')+
     '<p>Continue only if you agree to the Android SDK license.</p>'+
     '<button id="terms" class="link">Read Android SDK terms '+icon('external')+'</button>';
   const choice=dialog('Prepare your computer',body,'Agree & set up');
@@ -290,40 +297,37 @@ async function act(key){
       try{now.report=(await task('compat')).report}
       catch(e){now.step=2;throw e}
       break;
-    case 'apk': case 'project': case 'default':{
+    case 'project': case 'default':{
       const path=await bridge.Choose(key);
       if(!path)return;
-      now.package=null;
-      if(key==='apk')now.path=path;
-      else{
-        config.root=path;now.path='';now.phones=[];
-        if(now.manage)now.car=null;
-        await task('doctor');
-      }
+      now.package=null;config.root=path;now.phones=[];
+      if(now.manage)now.car=null;
+      await task('doctor');
       break;
     }
     case 'build':case 'verify':{
+      if(key==='build'&&(now.target!=='hackura'||config.root===config.home))return;
+      if(key==='verify'&&now.target!=='diagnostic')return;
       now.package=null;
-      if(key==='build')now.path='';
-      if(now.target==='hackura'){
+      render();
+      if(key==='build'){
         await task('doctor');
-        render();
         if(!await prepareTools(true))return;
       }
       const r=await task(key);
       now.package=r.apk;
-      if(key==='build')now.path=r.apk.path;
       render();message(r.summary,'ok');return;
     }
     case 'install':{
       const previous=now.package;
+      if(!previous)return;
+      now.package=null;
       const r=await task('install');
-      if(!r.ticket||previous.sha256!==r.apk.sha256){
+      if(!r.ticket||!r.apk||previous.sha256!==r.apk.sha256){
         if(r.ticket)await task('cancel',{ticket:r.ticket});
-        now.package=null;
-        throw new Error('The file changed. Verify the package again.');
+        throw new Error(now.target==='hackura'?'The receiver changed. Build from source again.':'The file changed. Verify the package again.');
       }
-      now.review=r;now.step=5;break;
+      now.package=previous;now.review=r;now.step=5;break;
     }
     case 'devices':
       now.phones=(await task('devices')).phones||[];

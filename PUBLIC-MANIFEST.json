@@ -6,8 +6,8 @@
   "files": [
     {
       "path": ".github/workflows/validate.yml",
-      "bytes": 18380,
-      "sha256": "70f4c40ad670e683790e4fb7102757401a584e6e17b613ab32d0a373a6ba38a2"
+      "bytes": 18812,
+      "sha256": "99678ba9b74e9f0a2e8adda329d596431bf54cc110a50b784e78771b62ab38a5"
     },
     {
       "path": ".gitignore",
@@ -47,17 +47,17 @@
     {
       "path": "installer/default.nix",
       "bytes": 1202,
-      "sha256": "3b3dddcc25dfd976d78acb1633bd10204d59321a48cc328408f900774ae1668b"
+      "sha256": "63615f4b54f3360d11bfce48123b78660a745a409eecaa298c2676273fb79133"
     },
     {
       "path": "installer/desktop.nix",
       "bytes": 3723,
-      "sha256": "920b36e52628ee1a90c915b218018c1e6d2d68a8517ed4b3e37790acd39280f3"
+      "sha256": "60220993679c5c9a412cc5e7644962cc821baf09ddf123f04bef565859011dac"
     },
     {
       "path": "installer/desktop/assets/app.js",
-      "bytes": 19964,
-      "sha256": "16c6f593a3915b2c8c35f1eb977f0dbed8dc2b9758da788d99e1b7142fbfee46"
+      "bytes": 20181,
+      "sha256": "718f884232e437432bc577d9bb2a63469c07e734ca59b8ce98ab8a34fa3baadc"
     },
     {
       "path": "installer/desktop/assets/index.html",
@@ -126,18 +126,18 @@
     },
     {
       "path": "installer/desktop/session.go",
-      "bytes": 5135,
-      "sha256": "a2cfd7a2bd8bc7602c8f41b91820cfb3e4f0eebcbd435f6e78c994f54a3d161a"
+      "bytes": 5663,
+      "sha256": "cf377d3a1c7be5b7f1b4636a5a81a087b258ccdb865dd711b2d2b05e935539b5"
     },
     {
       "path": "installer/desktop/session_test.go",
-      "bytes": 2630,
-      "sha256": "7472f7311e17f67b51b515ad35e628e0bdf9c945ee04fae0f28a27685f1a498d"
+      "bytes": 4187,
+      "sha256": "6d8941892df98a47bd2ca7355b9a5f91dc9218aea15003f20b69b398b53628a9"
     },
     {
       "path": "installer/desktop/test/setup.test.cjs",
-      "bytes": 5817,
-      "sha256": "abbd4278add87e2dfc38ea682a45b6f1a29a6a8695f25b0c856bbe0f9a00e71f"
+      "bytes": 9759,
+      "sha256": "6a989d89493bb7a2f13227bc41686bb7f36a056e84ff76b38fbc8ec207f6a510"
     },
     {
       "path": "installer/desktop/webview_progress_windows.go",
@@ -157,7 +157,7 @@
     {
       "path": "installer/internal/app/app.go",
       "bytes": 10381,
-      "sha256": "1f5be5cd084b8c561b588a2795178f94a75a553cd196a1c694d7989013d33e93"
+      "sha256": "d0f5a3105b61d3cfb253a1306a72c50eb66a87b54f5524984b169c2965d51b81"
     },
     {
       "path": "installer/internal/app/app_test.go",
@@ -166,8 +166,8 @@
     },
     {
       "path": "installer/internal/artifact/artifact.go",
-      "bytes": 5416,
-      "sha256": "3a0c6ff1b4f2eb6163418908cf19bd6d575a826931a1a65d05f49fcb10ec154e"
+      "bytes": 5398,
+      "sha256": "83976f41b91a3c4b6f52b4c0f1971b8d81d6852ce0981aa67e573ce5e275247c"
     },
     {
       "path": "installer/internal/artifact/artifact_test.go",
@@ -317,7 +317,7 @@
     {
       "path": "installer/packaging/appimage.sh",
       "bytes": 2646,
-      "sha256": "28eaaf0539a983895f37d9a319f10a92303c2954e6010964bc78e21facd27b8f"
+      "sha256": "3d3f5e74fc4a77bdd362f20af984108b3c9dbded00a8df2cfe6fba9a438a894d"
     },
     {
       "path": "installer/shell.nix",

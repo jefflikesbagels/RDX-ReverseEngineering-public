@@ -7,7 +7,7 @@
 }:
 pkgs.buildGoModule {
   pname = "hackura-installer";
-  version = "0.4.0";
+  version = "0.4.1";
 
   # Only copy Go sources and the embedded interface into the world-readable store.
   src = builtins.path {

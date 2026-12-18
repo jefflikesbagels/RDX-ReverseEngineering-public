@@ -26,7 +26,7 @@ func TestDesktopVerification(t *testing.T) {
 	}
 	s := newTestSession(t)
 	// A path passed directly from an untrusted UI request must never substitute
-	// for the bundled diagnostic or the user's native file picker choice.
+	// for the bundled diagnostic or the receiver built in this session.
 	q := app.Request{Action: "verify", Target: "diagnostic", Root: "ignored", APK: "ignored.apk"}
 	r := s.Run(q)
 	if r.Error != "" || r.Result.APK == nil || r.Result.Root != s.home || r.Result.APK.SHA256 != artifact.DiagnosticHash || r.Result.APK.Path != s.bundled {
@@ -40,14 +40,14 @@ func TestDesktopVerification(t *testing.T) {
 	}
 	q.Target = "hackura"
 	if s.Run(q).Error == "" {
-		t.Fatal("accepted a path outside the native selection")
+		t.Fatal("accepted an external receiver")
 	}
 }
 
 func TestChangingFolderCancelsPendingReview(t *testing.T) {
 	s := newTestSession(t)
 	s.checked = "checked-device"
-	s.apk = filepath.Join(s.home, "sample.apk")
+	s.built = artifact.APK{Path: filepath.Join(s.home, "sample.apk"), SHA256: "original"}
 	r := s.Run(app.Request{Action: "setup"})
 	if r.Error != "" || r.Result.Ticket == "" {
 		t.Fatal("setup should require review")
@@ -55,7 +55,7 @@ func TestChangingFolderCancelsPendingReview(t *testing.T) {
 	if _, err := s.Choose("default"); err != nil {
 		t.Fatal(err)
 	}
-	if s.apk != "" || s.checked != "checked-device" {
+	if s.built != (artifact.APK{}) || s.checked != "checked-device" {
 		t.Fatal("folder selection should invalidate the package but retain the connection check")
 	}
 	if s.Run(app.Request{Action: "cancel", Ticket: r.Result.Ticket}).Error == "" {
@@ -85,5 +85,47 @@ func TestBackgroundWorkBlocksNewActions(t *testing.T) {
 	}
 	if _, err := s.Choose("default"); err == nil {
 		t.Fatal("project changed while busy")
+	}
+}
+
+func TestDesktopRejectsPrebuiltReceiver(t *testing.T) {
+	s := newTestSession(t)
+	if _, err := s.Choose("apk"); err == nil {
+		t.Fatal("APK picker is still available")
+	}
+	s.root = t.TempDir()
+	// An APK left in a project by an older kit must never become the desktop default.
+	path := artifact.DefaultPath(s.root, false)
+	if err := os.MkdirAll(filepath.Dir(path), 0700); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(path, []byte("prebuilt"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	for _, action := range []string{"verify", "install", "auto"} {
+		for _, apk := range []string{"", path} {
+			r := s.Run(app.Request{Action: action, Target: "hackura", APK: apk})
+			if !strings.Contains(r.Error, "source") || r.Result.Ticket != "" || r.Result.APK != nil {
+				t.Fatalf("unexpected %s result: %+v", action, r)
+			}
+		}
+	}
+}
+
+func TestDesktopClearsStaleReceiver(t *testing.T) {
+	for _, action := range []string{"build", "install"} {
+		t.Run(action, func(t *testing.T) {
+			s := newTestSession(t)
+			s.root = t.TempDir()
+			s.built = artifact.APK{Path: filepath.Join(s.root, "missing.apk"), SHA256: "original"}
+			r := s.Run(app.Request{Action: action, Target: "hackura"})
+			if r.Error == "" || r.Result.Ticket != "" || s.built != (artifact.APK{}) {
+				t.Fatalf("failed %s left a usable receiver: %+v", action, r)
+			}
+			r = s.Run(app.Request{Action: "install", Target: "hackura"})
+			if !strings.Contains(r.Error, "source") || r.Result.Ticket != "" {
+				t.Fatal("could reuse a failed build")
+			}
+		})
 	}
 }

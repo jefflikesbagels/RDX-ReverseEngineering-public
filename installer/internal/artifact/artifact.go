@@ -57,7 +57,7 @@ func (a APK) Snapshot() (string, func(), error) {
 	closeErr := out.Close()
 	if err != nil || closeErr != nil || hash != a.SHA256 {
 		cleanup()
-		return "", nil, errors.New("APK unavailable or changed after verification. Select the correct file and retry")
+		return "", nil, errors.New("APK unavailable or changed after verification. Check the build before retrying")
 	}
 	return name, cleanup, nil
 }
@@ -65,7 +65,7 @@ func (a APK) Snapshot() (string, func(), error) {
 func copyHash(name string, w io.Writer) (string, error) {
 	f, err := os.Open(name)
 	if err != nil {
-		return "", fmt.Errorf("cannot open APK %q. Choose a signed APK or build one first", name)
+		return "", fmt.Errorf("cannot open APK %q. Check the build output", name)
 	}
 	defer f.Close()
 	st, err := f.Stat()
