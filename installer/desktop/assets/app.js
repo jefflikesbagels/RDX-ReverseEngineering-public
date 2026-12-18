@@ -35,10 +35,10 @@ function title(name,desc) {
   return '<div class="overline">'+(now.manage?'Head unit':'Step '+(now.step+1)+' of 7')+'</div><h1 tabindex="-1">'+name+'</h1><p class="intro">'+desc+'</p>';
 }
 function tools(){
-  return sheet([['laptop','JDK 17','JavaHome'],['box','Android SDK 33','SDK'],['cable','Android Debug Bridge','ADB']].map(([symbol,name,field])=>{
+  return sheet([['cable','Android Debug Bridge','ADB'],['laptop','JDK 17','JavaHome'],['box','Android SDK 33','SDK']].map(([symbol,name,field])=>{
     const path=now.tools[field];
-    const label=path?'Ready':path==null?'Not checked':'Missing';
-    return row(symbol,name,path?text(path):field==='ADB'?'Required for the USB connection.':'Required for private builds and packages.','<span class="pill '+(path?'ok':'')+'">'+label+'</span>');
+    const label=path?'Ready':path==null?'Checking…':field==='ADB'?'Missing':'Optional';
+    return row(symbol,name,path?text(path):field==='ADB'?'Connects your computer to the car.':'Used only to verify or build a Hackura APK.','<span class="pill '+(path?'ok':'')+'">'+label+'</span>');
   }).join(''));
 }
 function choices(){
@@ -95,10 +95,16 @@ function render(){
       actions=button('try','Try Diagnostics','back')+next('Get started');
       break;
     case 1:{
-      const t=now.tools, missing=!t.JavaHome||!t.SDK||!t.ADB;
-      html=title('Prepare your computer','We’ll check for the tools the installer can use. Set them up on Wi-Fi before going to the car.')+tools()+
-        (missing?note(config.nix?'Launch Hackura inside the project’s Nix shell for missing Java or Android tools.':'Set up missing tools in your user account. You can continue with ADB alone for the included Diagnostics app.') :note('All three tools are ready. You can continue to the vehicle.','ok'))+
-        '<div class="hbox">'+button('doctor','Check tools')+(missing?(config.nix?button('nix','NixOS instructions '+icon('external')):button('setup','Set up tools')):'')+'</div>'+folder()+detail();
+      const t=now.tools, complete=t.JavaHome&&t.SDK&&t.ADB;
+      const setup=config.nix?button('nix','NixOS instructions '+icon('external')):
+        t.ADB?button('prepare','Prepare Hackura'):button('setup','Set up tools');
+      const tip=complete?'Ready for Diagnostics and Hackura. You can continue to the vehicle.':
+        config.nix?'For missing tools, start Hackura from the Nix development shell.':
+        t.ADB?'Ready for connection checks and Diagnostics. Installing your own receiver? Choose Prepare Hackura before leaving Wi-Fi.':
+        'Set up the USB connection tools to continue. You can download the optional APK tools at the same time.';
+      html=title('Prepare your computer','Get ready on Wi-Fi before going to the car. Hackura reuses tools already on this computer.')+tools()+
+        note(tip,complete?'ok':'')+
+        '<div class="hbox">'+button('doctor','Check tools')+(complete?'':setup)+'</div>'+folder()+detail();
       actions+=next('Continue','next',!t.ADB);
       break;
     }
@@ -174,27 +180,62 @@ function dialog(name,body,accept='',danger=false){
     el.showModal();
   });
 }
+// The only download gate. Checking the bundled diagnostic never opens it.
+// An explicit SDK decision covers just the selected tools, never a car action.
+async function prepareTools(full=false,offerFull=false){
+  const t=now.tools, apkMissing=!t.JavaHome||!t.SDK;
+  if(t.ADB&&(!full||!apkMissing))return true;
+  if(config.nix)throw new Error('Open Hackura in the Nix development shell to use the missing tools.');
+  const optional=offerFull&&apkMissing&&!full;
+  const items=[];
+  if(!t.ADB)items.push('Android Platform-Tools (ADB) for USB connections');
+  if(full&&apkMissing)items.push('Missing Java and Android tools to verify or build your Hackura APK');
+  const body='<p>Hackura will download these tools to your user account and reuse them next time.</p>'+
+    '<ul class="downloads">'+items.map(item=>'<li>'+item+'</li>').join('')+'</ul>'+
+    (optional?'<label class="extraTools"><input type="checkbox" id="includeAPK"><span>Include Hackura APK tools<small>Get JDK 17 and the Android SDK for your own receiver. Skip this larger download for Diagnostics.</small></span></label>':'')+
+    '<p>Continue only if you agree to the Android SDK license.</p>'+
+    '<button id="terms" class="link">Read Android SDK terms '+icon('external')+'</button>';
+  const choice=dialog('Prepare your computer',body,'Agree & set up');
+  $('terms').onclick=()=>bridge.Help('license');
+  if(!await choice){
+    message('Setup cancelled. No tools downloaded.','');
+    return false;
+  }
+  const wantFull=full||(optional&&$('includeAPK').checked);
+  const review=await task(wantFull?'setup':'setup-adb');
+  if(!review.ticket)throw new Error('Unable to review tool setup. Try again.');
+  const result=await task('confirm',{ticket:review.ticket});
+  if(!now.tools.ADB||(wantFull&&(!now.tools.JavaHome||!now.tools.SDK))){
+    throw new Error('Some tools are still missing. Check your connection and retry setup.');
+  }
+  render();
+  message(result.summary,'ok');
+  return true;
+}
+
 async function pending(action,extra){
   const r=await task(action,extra);
   if(!r.ticket)throw new Error('Unable to start a review.');
-  const setup=action==='setup',remove=action==='uninstall';
-  const explanation=setup?'<p>Download any missing JDK 17 and Android tools to this computer’s user cache. Android setup accepts the SDK license. Continue only if you agree.</p><div class="hbox"><button id="terms" class="link">Read Android SDK terms '+icon('external')+'</button></div>':'<p>'+text(r.summary)+'</p>';
-  const choice=dialog(setup?'Set up tools':'Review changes',explanation,setup?'Agree & set up':remove?'Uninstall':'Rename',remove);
-  if(setup)$('terms').onclick=()=>bridge.Help('license');
-  const ok=await choice;
-  if(ok&&!setup){now.car=null;now.phones=[]}
+  const remove=action==='uninstall';
+  const ok=await dialog('Review changes','<p>'+text(r.summary)+'</p>',remove?'Uninstall':'Rename',remove);
+  if(ok){now.car=null;now.phones=[]}
   const applied=await task(ok?'confirm':'cancel',{ticket:r.ticket});
   render();
   message(applied.summary,ok?'ok':'');
 }
 async function showStep(step){
+  const starting=now.step===0;
   now.manage=false;
   now.step=step;
   if(step<=2){now.car=null;now.report=''}
   if(step<=4)now.package=null;
   if(step===0){now.target='diagnostic';now.phones=[]}
   render();
-  if(step===1){await task('doctor');render()}
+  if(step===1){
+    await task('doctor');
+    render();
+    if(starting&&!now.tools.ADB&&!config.nix)await prepareTools(false,true);
+  }
 }
 
 async function act(key){
@@ -232,11 +273,18 @@ async function act(key){
     }
     case 'hackura':case 'diagnostic':now.target=key;now.phones=[];now.package=null;break;
     case 'doctor':await task('doctor');break;
-    case 'setup':return pending('setup');
+    case 'setup':return prepareTools(false,true);
+    case 'prepare':return prepareTools(true);
     case 'connect':
+      await task('doctor');
+      if(!await prepareTools())return;
       await task('check');return showStep(3);
     case 'check':
-      now.phones=[];await task('check');break;
+      now.phones=[];now.car=null;
+      await task('doctor');
+      render();
+      if(!await prepareTools())return;
+      await task('check');break;
     case 'compat':
       now.report='';
       try{now.report=(await task('compat')).report}
@@ -257,6 +305,11 @@ async function act(key){
     case 'build':case 'verify':{
       now.package=null;
       if(key==='build')now.path='';
+      if(now.target==='hackura'){
+        await task('doctor');
+        render();
+        if(!await prepareTools(true))return;
+      }
       const r=await task(key);
       now.package=r.apk;
       if(key==='build')now.path=r.apk.path;

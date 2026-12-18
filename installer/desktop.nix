@@ -12,7 +12,7 @@ let
 in
 pkgs.buildGoModule {
   pname = "hackura-desktop";
-  version = "0.3.0";
+  version = "0.4.0";
 
   # Preserve the relative paths for the local Go module and go:generate.
   # Do not copy local APKs, user kits, signing material or build outputs into Nix.

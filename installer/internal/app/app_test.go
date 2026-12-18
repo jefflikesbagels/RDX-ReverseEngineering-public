@@ -254,3 +254,30 @@ func TestProfileMismatch(t *testing.T) {
 	}
 	f.writes("")
 }
+
+func TestADBSetupReviewOnlyCoversConnectionTools(t *testing.T) {
+	f := newFixture(t)
+	t.Setenv("JAVA_HOME", "")
+	t.Setenv("XDG_CACHE_HOME", filepath.Join(f.root, "empty-cache"))
+	// Leave only the fixture's Platform-Tools in place. Setup must not
+	// request any network resources for Java or Android build tools.
+	if err := os.Rename(filepath.Join(f.root, "SDK", "platforms"), filepath.Join(f.root, "hidden")); err != nil {
+		t.Fatal(err)
+	}
+	before, err := f.run("doctor", "")
+	if err != nil || before.Tools.ADB == "" || before.Tools.SDK != "" || !strings.Contains(before.Summary, "ready for Diagnostics") {
+		t.Fatalf("unexpected ADB-only status: %+v %v", before, err)
+	}
+	review, err := f.run("setup-adb", "")
+	if err != nil || review.Ticket == "" || !strings.Contains(review.Summary, "only Android Platform-Tools") || !strings.Contains(review.Summary, "SDK license") {
+		t.Fatalf("unexpected ADB-only review: %+v %v", review, err)
+	}
+	after, err := f.run("confirm", review.Ticket)
+	if err != nil || after.Tools.ADB != before.Tools.ADB || after.Tools.SDK != "" {
+		t.Fatalf("unexpected result: %+v %v", after, err)
+	}
+	if _, err := f.run("confirm", review.Ticket); err == nil {
+		t.Fatal("setup approval was reusable")
+	}
+	f.writes("")
+}

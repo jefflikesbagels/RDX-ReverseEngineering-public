@@ -22,6 +22,7 @@ func TestCLI(t *testing.T) {
 		{[]string{"install", "--yes"}, "", 2, "flag provided but not defined"},
 		{[]string{"install", "--apk", "missing.apk", "--root", t.TempDir()}, "", 1, "cannot open APK"},
 		{[]string{"setup"}, "no\n", 2, "Cancelled"},
+		{[]string{"setup-adb"}, "no\n", 2, "Cancelled"},
 		{[]string{"setup"}, "", 2, "Cancelled"},
 		{[]string{"invalid"}, "", 1, "unknown action"},
 	} {

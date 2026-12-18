@@ -20,6 +20,7 @@ const usage = `Hackura installer
   hackura [gui]       Open the local GUI. Use --no-open to print the link only.
   hackura doctor      Locate JDK 17, Android SDK and ADB
   hackura setup       Review SDK terms and fetch missing tools
+  hackura setup-adb   Review SDK terms and fetch only USB connection tools
   hackura check       Inspect the single connected head unit
   hackura compat      Check compatibility and save a private report
   hackura build       Build a signed app from prepared local Java sources

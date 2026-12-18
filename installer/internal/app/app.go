@@ -20,7 +20,7 @@ import (
 	"github.com/jefflikesbagels/RDX-ReverseEngineering-public/installer/internal/toolchain"
 )
 
-const Version = "0.3.0"
+const Version = "0.4.0"
 
 type Request struct {
 	Action string `json:"action"`
@@ -134,17 +134,26 @@ func (e *Engine) Run(ctx context.Context, q Request, log func(string)) (Result, 
 	switch q.Action {
 	case "doctor":
 		r.Summary = "Tool check complete."
-		if tools.JavaHome == "" || tools.SDK == "" || tools.ADB == "" {
-			r.Summary = "Some tools are missing. Run setup or enter the Nix shell."
+		if tools.ADB == "" {
+			r.Summary = "USB tools are missing. Run setup-adb for Diagnostics, setup for all tools, or enter the Nix shell."
+		} else if tools.JavaHome == "" || tools.SDK == "" {
+			r.Summary = "ADB is ready for Diagnostics. To verify or build a receiver, run setup or enter the Nix shell."
 		}
 		return r, nil
-	case "setup":
-		return e.ask(r, "Download missing tools into the local cache? Android setup accepts the SDK license. Review https://developer.android.com/studio#terms and continue only if you agree.", func(ctx context.Context, log func(string)) (Result, error) {
-			if err := toolchain.Setup(ctx, root, log); err != nil {
-				return r, err
-			}
+	case "setup", "setup-adb":
+		// Bind the download scope to the confirmation. A later confirm request
+		// cannot change an ADB-only review into a JDK and SDK installation.
+		prepare, description, ready := toolchain.Setup, "missing JDK 17 and Android tools", "Toolchain ready."
+		if q.Action == "setup-adb" {
+			prepare, description, ready = toolchain.SetupADB, "only Android Platform-Tools (ADB)", "ADB is ready for USB connections."
+		}
+		return e.ask(r, "Download "+description+" into the local cache? Android setup accepts the SDK license. Review https://developer.android.com/studio#terms and continue only if you agree.", func(ctx context.Context, log func(string)) (Result, error) {
+			err := prepare(ctx, root, log)
 			t := toolchain.Discover(root)
-			return Result{Summary: "Toolchain ready.", Tools: &t}, nil
+			if err != nil {
+				return Result{Tools: &t}, err
+			}
+			return Result{Summary: ready, Tools: &t}, nil
 		})
 	case "install", "auto", "uninstall", "build", "check", "compat", "verify", "logs", "devices", "rename":
 	default:
@@ -156,7 +165,7 @@ func (e *Engine) Run(ctx context.Context, q Request, log func(string)) (Result, 
 		}
 		if q.Action == "auto" {
 			if tools.ADB == "" {
-				return r, errors.New("ADB unavailable. Install platform-tools or run setup")
+				return r, errors.New("ADB unavailable. Run setup-adb or enter the Nix shell")
 			}
 			log("Checking compatibility before building")
 			s, err := (device.Client{ADB: tools.ADB}).Inspect(ctx)
@@ -189,7 +198,7 @@ func (e *Engine) Run(ctx context.Context, q Request, log func(string)) (Result, 
 		}
 	}
 	if tools.ADB == "" {
-		return r, errors.New("ADB unavailable. Install platform-tools or run setup")
+		return r, errors.New("ADB unavailable. Run setup-adb or enter the Nix shell")
 	}
 	client := device.Client{ADB: tools.ADB}
 	log("Checking the connected head unit")

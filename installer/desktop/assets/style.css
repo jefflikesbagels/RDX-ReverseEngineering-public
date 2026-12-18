@@ -63,6 +63,11 @@ footer:before{content:"";flex:1;order:1}footer>*{order:2}footer>.back{order:0}
 @keyframes working{to{left:70%}}@media(prefers-reduced-motion:reduce){#feedback.busy:after{width:100%;animation:none}}
 dialog{width:min(510px,90vw);max-height:90vh;border:0;border-radius:16px;background:white;color:inherit;box-shadow:0 18px 42px #0e2e362b;padding:26px}
 dialog::backdrop{background:#081e2870}dialog h2{font-size:22px;margin-bottom:10px}dialog p{font-size:14px}
+.downloads{padding-left:21px;font-size:14px;font-weight:600}
+.downloads li::marker{color:var(--accent)}
+.extraTools{display:flex;align-items:flex-start;gap:12px;background:#f3f8f7;border:1px solid var(--line);border-radius:10px;padding:14px;margin:16px 0;cursor:pointer;font-weight:620}
+.extraTools input{flex:none;width:18px;height:18px;margin:2px 0;accent-color:var(--accent)}
+.extraTools small{display:block;font-weight:400;margin-top:3px;color:var(--muted)}
 dialog .hbox{justify-content:flex-end}dialog .path{background:#edf4f2;padding:13px;margin-top:16px;border-radius:8px}
 @media(max-height:690px){aside{padding-top:18px}.wordmark{margin-bottom:25px}aside button{padding:7px 9px}.hero{height:140px;margin:14px 0}header{height:52px}#page{padding-top:4px}footer{min-height:64px;padding-block:10px}.row,.rowbox{padding:12px}.foot{padding-top:12px}}
 @media(max-width:950px){body{grid-template-columns:190px minmax(0,1fr)}aside{padding-inline:11px}#page,header,footer{padding-inline:4%}.row,.rowbox{gap:10px}.choices button{padding:12px}}

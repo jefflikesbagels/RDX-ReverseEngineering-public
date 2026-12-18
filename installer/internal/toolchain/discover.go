@@ -1,5 +1,5 @@
-// Package toolchain discovers local Android development tools. Only an explicit
-// call to Setup is allowed to download or execute anything.
+// Package toolchain discovers local Android development tools. Only the
+// explicit setup actions may download or execute anything.
 package toolchain
 
 import (
@@ -94,6 +94,23 @@ func sdkADB(sdk string) string {
 	return filepath.Join(sdk, "platform-tools", executable("adb"))
 }
 
+// ADB on Windows needs both USB libraries in its own directory. Never use a
+// partial standalone cache, even if adb.exe itself is present.
+func standaloneADB(dir string) string {
+	if runtime.GOOS == "windows" {
+		for _, dll := range []string{"AdbWinApi.dll", "AdbWinUsbApi.dll"} {
+			if !available(filepath.Join(dir, dll), false) {
+				return ""
+			}
+		}
+	}
+	adb := filepath.Join(dir, executable("adb"))
+	if !available(adb, true) {
+		return ""
+	}
+	return adb
+}
+
 // Discover never runs a binary. ADB is sufficient for the read-only checks,
 // even if no JDK or build tools are installed.
 func Discover(root string) Tools {
@@ -142,5 +159,10 @@ func Discover(root string) Tools {
 		adb = append(adb, path)
 	}
 	tools.ADB = first(adb, func(p string) bool { return available(p, true) })
+	if tools.ADB == "" && !onNix() {
+		if cache, err := os.UserCacheDir(); err == nil && filepath.IsAbs(cache) {
+			tools.ADB = standaloneADB(filepath.Join(cache, "hackura", platformToolsDir))
+		}
+	}
 	return tools
 }

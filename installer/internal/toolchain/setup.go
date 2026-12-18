@@ -2,12 +2,8 @@ package toolchain
 
 import (
 	"context"
-	"crypto/sha1"
-	"crypto/sha256"
 	"errors"
 	"fmt"
-	"io"
-	"net/http"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -19,36 +15,56 @@ import (
 	"github.com/jefflikesbagels/RDX-ReverseEngineering-public/installer/internal/subprocess"
 )
 
-// These archives and vendor hashes match the T400b tester kit. The Windows
-// CLI stays pinned to 12.0 to avoid a broken sdkmanager.bat forwarding shim.
+// Windows command-line tools stay pinned to 12.0 to avoid a broken
+// sdkmanager.bat forwarding shim. The standalone platform-tools ZIP is
+// independent of Java and the build SDK.
 type download struct{ url, digest string }
-type bundles struct{ jdk, cli download }
+type bundles struct{ jdk, cli, adb download }
 
 const (
-	temurin = "https://github.com/adoptium/temurin17-binaries/releases/download/jdk-17.0.21.1%2B2/OpenJDK17U-jdk_x64_"
-	android = "https://dl.google.com/android/repository/commandlinetools-"
+	temurin              = "https://github.com/adoptium/temurin17-binaries/releases/download/jdk-17.0.21.1%2B2/OpenJDK17U-jdk_x64_"
+	android              = "https://dl.google.com/android/repository/commandlinetools-"
+	platformToolsVersion = "37.0.3"
+	platformToolsDir     = "platform-tools-" + platformToolsVersion
+	platformToolsURL     = "https://dl.google.com/android/repository/platform-tools_r" + platformToolsVersion
 )
 
 var packages = map[string]bundles{
 	"linux": {
 		download{temurin + "linux_hotspot_17.0.21.1_2.tar.gz", "0b0ac5eab6db6abaec68c9913bcddb31321e5da411c45073d520d9c125e6f7b4"},
 		download{android + "linux-17093898_latest.zip", "004febf4fc1c08a429c3a8bb9811ce5b48c69652"},
+		download{platformToolsURL + "-linux.zip", "214548146cadb2ca3508143d8a1d4be4c59de5bb837253e3ede89ed74cf450d1"},
 	},
 	"windows": {
 		download{temurin + "windows_hotspot_17.0.21.1_2.zip", "eafba0944f777abdc74d5aad16049c9b5a1275b6ce99e2939ba9f7f3e6f08c87"},
 		download{android + "win-11076708_latest.zip", "3d2917302740f476999a091bc5558837c7a863c5"},
+		download{platformToolsURL + "-win.zip", "89d108360a3bf2924d3bea837239edaccc22fd6ff5befd3787c4348a9fe4f09d"},
 	},
 }
 
 // Setup requires explicit user acceptance of the Android SDK terms before
 // calling. It does not modify the system JDK, SDK or an existing tester kit.
 func Setup(ctx context.Context, root string, log func(string)) error {
+	return setup(ctx, root, log, false)
+}
+
+// SetupADB requires the same SDK license acceptance as Setup. It fetches
+// only Platform-Tools, enough to connect and install bundled Diagnostics.
+func SetupADB(ctx context.Context, root string, log func(string)) error {
+	return setup(ctx, root, log, true)
+}
+
+func setup(ctx context.Context, root string, log func(string), adbOnly bool) error {
 	if log == nil {
 		log = func(string) {}
 	}
 	tools := Discover(root)
-	if tools.JavaHome != "" && tools.SDK != "" && tools.ADB != "" {
-		log("JDK 17, Android SDK and ADB are ready.")
+	ready := "JDK 17, Android SDK and ADB are ready."
+	if adbOnly {
+		ready = "Android Debug Bridge is ready."
+	}
+	if tools.ADB != "" && (adbOnly || (tools.JavaHome != "" && tools.SDK != "")) {
+		log(ready)
 		return nil
 	}
 	if onNix() {
@@ -71,10 +87,23 @@ func Setup(ctx context.Context, root string, log func(string)) error {
 		return err
 	}
 	defer os.RemoveAll(stage)
-	if tools.JavaHome == "" {
+	if tools.ADB == "" {
+		log("Downloading Android Platform-Tools " + platformToolsVersion + " for ADB and verifying SHA-256.")
+		dest := filepath.Join(stage, platformToolsDir)
+		if err := pkg.adb.install(ctx, dest, log); err != nil {
+			return fmt.Errorf("ADB setup: %w", err)
+		}
+		if standaloneADB(dest) == "" {
+			return errors.New("incomplete Android Platform-Tools archive")
+		}
+		if err := publish(dest, filepath.Join(cache, platformToolsDir)); err != nil {
+			return err
+		}
+	}
+	if !adbOnly && tools.JavaHome == "" {
 		log("Downloading Temurin JDK 17 and verifying SHA-256.")
 		dest := filepath.Join(stage, "jdk17")
-		if err := pkg.jdk.install(ctx, dest); err != nil {
+		if err := pkg.jdk.install(ctx, dest, log); err != nil {
 			return fmt.Errorf("JDK setup: %w", err)
 		}
 		if !jdk17(dest) {
@@ -85,24 +114,24 @@ func Setup(ctx context.Context, root string, log func(string)) error {
 			return err
 		}
 	}
-	if tools.SDK == "" || tools.ADB == "" {
+	if !adbOnly && tools.SDK == "" {
 		log("Downloading Android command-line tools and verifying the Google checksum.")
 		sdk := filepath.Join(stage, "sdk")
-		if err := pkg.cli.install(ctx, filepath.Join(sdk, "cmdline-tools", "latest")); err != nil {
+		if err := pkg.cli.install(ctx, filepath.Join(sdk, "cmdline-tools", "latest"), log); err != nil {
 			return fmt.Errorf("Android tools setup: %w", err)
 		}
-		log("Installing Android Platform 33, Build-Tools 32.0.0 and platform-tools.")
+		log("Installing Android Platform 33 and Build-Tools 32.0.0.")
 		if err := installSDK(ctx, tools.JavaHome, sdk); err != nil {
 			return err
 		}
-		if !sdkReady(sdk) || !available(sdkADB(sdk), true) {
+		if !sdkReady(sdk) {
 			return errors.New("SDK Manager left missing tools. Set ANDROID_HOME to a complete Android SDK")
 		}
 		if err := publish(sdk, filepath.Join(cache, "sdk")); err != nil {
 			return err
 		}
 	}
-	log("JDK 17, Android SDK and ADB are ready.")
+	log(ready)
 	return nil
 }
 
@@ -113,60 +142,6 @@ func publish(from, to string) error {
 		return err
 	}
 	return os.Rename(from, to)
-}
-
-func (d download) install(ctx context.Context, dest string) error {
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, d.url, nil)
-	if err != nil {
-		return err
-	}
-	client := &http.Client{Timeout: 15 * time.Minute, CheckRedirect: func(req *http.Request, via []*http.Request) error {
-		if req.URL.Scheme != "https" || len(via) > 8 {
-			return errors.New("invalid download redirect")
-		}
-		return nil
-	}}
-	res, err := client.Do(req)
-	if err != nil {
-		return fmt.Errorf("cannot download %s, check network access", d.url)
-	}
-	defer res.Body.Close()
-	if res.StatusCode != http.StatusOK {
-		return fmt.Errorf("download %s returned HTTP %d", d.url, res.StatusCode)
-	}
-	if err := os.MkdirAll(dest, 0700); err != nil {
-		return err
-	}
-	f, err := os.CreateTemp(filepath.Dir(dest), "download-")
-	if err != nil {
-		return err
-	}
-	defer os.Remove(f.Name())
-	defer f.Close()
-	if err := d.verify(f, res.Body); err != nil {
-		return err
-	}
-	if _, err = f.Seek(0, io.SeekStart); err != nil {
-		return err
-	}
-	return extract(ctx, f, dest, strings.HasSuffix(d.url, ".tar.gz"))
-}
-
-func (d download) verify(dst io.Writer, src io.Reader) error {
-	hash := sha256.New()
-	// Google publishes SHA-1 for the pinned command-line tools archives.
-	if len(d.digest) == sha1.Size*2 {
-		hash = sha1.New()
-	}
-	const maxSize = 384 << 20
-	n, err := io.Copy(io.MultiWriter(dst, hash), io.LimitReader(src, maxSize+1))
-	if err != nil {
-		return err
-	}
-	if n > maxSize || fmt.Sprintf("%x", hash.Sum(nil)) != d.digest {
-		return errors.New("archive size or checksum mismatch, download discarded")
-	}
-	return nil
 }
 
 // PublicEnv removes signing passwords from the environment passed to tools
@@ -183,7 +158,7 @@ func installSDK(ctx context.Context, jdk, sdk string) error {
 	defer cancel()
 	cli := filepath.Join(sdk, "cmdline-tools", "latest")
 	var cmd *exec.Cmd
-	args := []string{"--sdk_root=" + sdk, "platform-tools", "platforms;android-33", "build-tools;32.0.0"}
+	args := []string{"--sdk_root=" + sdk, "platforms;android-33", "build-tools;32.0.0"}
 	if runtime.GOOS == "windows" {
 		// Invoke revision 12's Java main class directly. No command interpreter
 		// handles SDK paths or arguments containing shell metacharacters.
@@ -200,7 +175,7 @@ func installSDK(ctx context.Context, jdk, sdk string) error {
 		if ctx.Err() != nil {
 			return ctx.Err()
 		}
-		return fmt.Errorf("sdkmanager failed (%w). Check internet access or install platform-tools, Platform 33 and Build-Tools 32.0.0 manually", err)
+		return fmt.Errorf("sdkmanager failed (%w). Check internet access or install Platform 33 and Build-Tools 32.0.0 manually", err)
 	}
 	return nil
 }

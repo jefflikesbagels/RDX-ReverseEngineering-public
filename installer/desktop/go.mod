@@ -7,7 +7,9 @@ replace github.com/jefflikesbagels/RDX-ReverseEngineering-public/installer => ..
 require (
 	github.com/jefflikesbagels/RDX-ReverseEngineering-public/installer v0.0.0
 	github.com/tc-hib/winres v0.3.1
+	github.com/wailsapp/go-webview2 v1.0.22
 	github.com/wailsapp/wails/v2 v2.17.3
+	golang.org/x/sys v0.48.0
 )
 
 require (
@@ -35,10 +37,8 @@ require (
 	github.com/tkrajina/go-reflector v0.5.8 // indirect
 	github.com/valyala/bytebufferpool v1.0.0 // indirect
 	github.com/valyala/fasttemplate v1.2.2 // indirect
-	github.com/wailsapp/go-webview2 v1.0.22 // indirect
 	golang.org/x/crypto v0.57.0 // indirect
 	golang.org/x/image v0.41.0 // indirect
 	golang.org/x/net v0.60.0 // indirect
-	golang.org/x/sys v0.48.0 // indirect
 	golang.org/x/text v0.42.0 // indirect
 )

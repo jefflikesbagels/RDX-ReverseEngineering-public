@@ -6,8 +6,8 @@
   "files": [
     {
       "path": ".github/workflows/validate.yml",
-      "bytes": 17405,
-      "sha256": "43b1a92675cd8368026e8055bfc3150e3749a1c6d7ca85f509ea164860d2d267"
+      "bytes": 18380,
+      "sha256": "70f4c40ad670e683790e4fb7102757401a584e6e17b613ab32d0a373a6ba38a2"
     },
     {
       "path": ".gitignore",
@@ -47,17 +47,17 @@
     {
       "path": "installer/default.nix",
       "bytes": 1202,
-      "sha256": "f95aee77f49073a7713c0816bab1cbd3c18fcafb7550de87202f2167cce8404c"
+      "sha256": "3b3dddcc25dfd976d78acb1633bd10204d59321a48cc328408f900774ae1668b"
     },
     {
       "path": "installer/desktop.nix",
       "bytes": 3723,
-      "sha256": "56ee8cf9429dd37a4f699ec46ff9030cd5289b58ab3714de59c5f8b192573648"
+      "sha256": "920b36e52628ee1a90c915b218018c1e6d2d68a8517ed4b3e37790acd39280f3"
     },
     {
       "path": "installer/desktop/assets/app.js",
-      "bytes": 17719,
-      "sha256": "801bd3bf7224989a8181316bd0c34f7840ae3aabb04afa4840b46d2aac727232"
+      "bytes": 19964,
+      "sha256": "16c6f593a3915b2c8c35f1eb977f0dbed8dc2b9758da788d99e1b7142fbfee46"
     },
     {
       "path": "installer/desktop/assets/index.html",
@@ -71,8 +71,8 @@
     },
     {
       "path": "installer/desktop/assets/style.css",
-      "bytes": 7100,
-      "sha256": "a9358ba0d27388b47f75fb9aaa67082074d6766ade5ec75d26de16486ad7c18a"
+      "bytes": 7562,
+      "sha256": "2b3436787436b6588d334690e17eb60bdb1f1d017915969fb9c3a182cb70ce92"
     },
     {
       "path": "installer/desktop/brand/icon.ico",
@@ -96,8 +96,8 @@
     },
     {
       "path": "installer/desktop/go.mod",
-      "bytes": 1833,
-      "sha256": "918aecae23d7df946e80fd8609856af99272d81ca1ac0cf1d7fa990614aa4700"
+      "bytes": 1809,
+      "sha256": "4e0083f6b5950c4fe96903e1352ef1c29fd6872af1517632ad9b27fcddb05cb8"
     },
     {
       "path": "installer/desktop/go.sum",
@@ -106,8 +106,23 @@
     },
     {
       "path": "installer/desktop/main.go",
-      "bytes": 4080,
-      "sha256": "29ddad48e2c6abb13eaef20f6d9eb83b119af11587719744b1e61f1410748b4e"
+      "bytes": 4227,
+      "sha256": "adbf8d8c0d91a7e648784a278742d4ab9afe5129d1d4832b4f4436f3f2b44fd8"
+    },
+    {
+      "path": "installer/desktop/runtime_other.go",
+      "bytes": 182,
+      "sha256": "d91e636d50aceddbdc26da0b7f1e4918fa0391f2603eea7b88c79d795d3ee622"
+    },
+    {
+      "path": "installer/desktop/runtime_windows.go",
+      "bytes": 6506,
+      "sha256": "6b3e95269899f122ad9dc19a9a66d350f67b3be243472ee9540dc255332a4664"
+    },
+    {
+      "path": "installer/desktop/runtime_windows_test.go",
+      "bytes": 4771,
+      "sha256": "971c3e45a5845f732b73fa999d7f778ac6c84a2a98f31a4ad0fb94c201c2ff09"
     },
     {
       "path": "installer/desktop/session.go",
@@ -120,19 +135,34 @@
       "sha256": "7472f7311e17f67b51b515ad35e628e0bdf9c945ee04fae0f28a27685f1a498d"
     },
     {
+      "path": "installer/desktop/test/setup.test.cjs",
+      "bytes": 5817,
+      "sha256": "abbd4278add87e2dfc38ea682a45b6f1a29a6a8695f25b0c856bbe0f9a00e71f"
+    },
+    {
+      "path": "installer/desktop/webview_progress_windows.go",
+      "bytes": 2040,
+      "sha256": "3605f46468d166e9bfb1ba552f23b936192d52a9558adcb77d48ad9a98cb3606"
+    },
+    {
+      "path": "installer/desktop/webview_trust_windows.go",
+      "bytes": 2484,
+      "sha256": "19c72128079f147a25208c494b46e2a87b1dcf42c3698740eafa66a7a22e3a87"
+    },
+    {
       "path": "installer/go.mod",
       "bytes": 83,
       "sha256": "441ab67fb78392edeff59a5d70bae9e05acdef9218c90beb916317ae12cb6052"
     },
     {
       "path": "installer/internal/app/app.go",
-      "bytes": 9792,
-      "sha256": "8a739143aa983e8179b5d8afe623f7eab05a7ee31aea1338548ed2e6d67f8bdb"
+      "bytes": 10381,
+      "sha256": "1f5be5cd084b8c561b588a2795178f94a75a553cd196a1c694d7989013d33e93"
     },
     {
       "path": "installer/internal/app/app_test.go",
-      "bytes": 7868,
-      "sha256": "63403e8a5125416d2840273e4e18de131f51ec1a4836ea1843984686bc0bd8b1"
+      "bytes": 9111,
+      "sha256": "b592d3fd1c102547f4e2c4ec02413c084693de0193969686232bbb0429f53e99"
     },
     {
       "path": "installer/internal/artifact/artifact.go",
@@ -241,13 +271,23 @@
     },
     {
       "path": "installer/internal/toolchain/discover.go",
-      "bytes": 4462,
-      "sha256": "953210604bdc8a38fa06fdfe0f52c3c606b7a50f2324905fa7d628bf03f29932"
+      "bytes": 5114,
+      "sha256": "5b2ada7cb7cf21c594b1f9d3735e5e8126c16a60d1dd9541a70d837360c67b0a"
+    },
+    {
+      "path": "installer/internal/toolchain/download.go",
+      "bytes": 3569,
+      "sha256": "4731f7ebd0125852f7e1fc4c917cb85bbb2e6fad3b23f6481dc4406abf5aff00"
+    },
+    {
+      "path": "installer/internal/toolchain/download_test.go",
+      "bytes": 5503,
+      "sha256": "034aec7f40d9146f25d1ada1147b8cee169943c22f09a8d13d5b264ccc15de48"
     },
     {
       "path": "installer/internal/toolchain/setup.go",
-      "bytes": 7061,
-      "sha256": "27500db958d1ffd4f66c94f812413ebda4450f09f539fcb5aca7b0ffb9eeb4a5"
+      "bytes": 6773,
+      "sha256": "892bb026686bd2c2068c3cac34ed7f76a73ffa9a7a6860acd4f834441f904d04"
     },
     {
       "path": "installer/internal/toolchain/toolchain_test.go",
@@ -256,13 +296,13 @@
     },
     {
       "path": "installer/main.go",
-      "bytes": 4706,
-      "sha256": "e5c3d3d72169365028464f40c859e9a9f0363f05e83412e43ee4e4b1f3bd328a"
+      "bytes": 4781,
+      "sha256": "8c58d043994236f2169bc4602e60e84b90266621ba19738f889604099357c62a"
     },
     {
       "path": "installer/main_test.go",
-      "bytes": 998,
-      "sha256": "8a844f008bbe57054fa28c0d67d59dac5a8c8fdeb0b71959f411296424f41c00"
+      "bytes": 1049,
+      "sha256": "406e8742aeb04ac962c5e21b9430c2c8b17725eeeb620920daac800254d1175f"
     },
     {
       "path": "installer/nixpkgs.nix",
@@ -277,17 +317,7 @@
     {
       "path": "installer/packaging/appimage.sh",
       "bytes": 2646,
-      "sha256": "5083f3f7b9af24ff657947581aed607a6238a0587fd9b3e599d0e27ee44352ba"
-    },
-    {
-      "path": "installer/packaging/setup.nsi",
-      "bytes": 4065,
-      "sha256": "260a153b781e5e6b792d279f95241848155c6a7826bb611ad8618436d4fb39ba"
-    },
-    {
-      "path": "installer/packaging/setup.ps1",
-      "bytes": 2156,
-      "sha256": "f95aa4f15785d1e0475a6185cd8399c69f2f8b07586b80888f50980dd3c15469"
+      "sha256": "28eaaf0539a983895f37d9a319f10a92303c2954e6010964bc78e21facd27b8f"
     },
     {
       "path": "installer/shell.nix",

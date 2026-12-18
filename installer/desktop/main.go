@@ -50,6 +50,10 @@ func launch() error {
 			return fmt.Errorf("use Hackura Desktop without arguments, or use the separate hackura CLI")
 		}
 	}
+	// Never prompt or use the network for command-line checks.
+	if ready, err := prepareRuntime(!testWindow); !ready || err != nil {
+		return err
+	}
 	root, err := os.UserConfigDir()
 	if err != nil {
 		return err
