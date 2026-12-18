@@ -1,5 +1,7 @@
 # Public diagnostic 0.1.0 validation
 
+This is the historical validation record for the [distributed APK](../downloads/headunit-diagnostics-0.1.0.apk). For the current build and test procedure, see the [Go builder](README.md#build-with-go-on-windows-linux-or-nixos).
+
 ## 1. Files inspected
 
 DiagnosticActivity.java, AndroidManifest.xml, Build-PublicDiagnostic.ps1, generated build-report.json and final APK archive entries. Existing repository publication manifest and preservation anchors were also checked locally.

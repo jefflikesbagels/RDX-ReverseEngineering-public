@@ -1,4 +1,6 @@
-# Hackura Installer for Windows and Linux
+# Hackura Installer for Windows, Linux and NixOS
+
+[Project overview](../README.md) · [Receiver tests](../tests/README.md) · [Compatibility](../docs/COMPATIBILITY.md) · [Changelog](../CHANGELOG.md)
 
 One Go executable contains both the graphical installer and the CLI. The GUI opens in your computer's default browser and runs on the local loopback interface. Both interfaces use the same Go engine and Java build tools. No PowerShell, Node.js, web hosting or Go module downloads are needed at runtime.
 
@@ -8,7 +10,7 @@ One Go executable contains both the graphical installer and the CLI. The GUI ope
 | An authorized, signed Hackura APK | **Hackura** | Verify the package, review the intended head unit and install or update it. |
 | A prepared, private tester project | **Hackura** | Compile local Java sources, package prepared resources and sign with the owner's identity. |
 
-The public checkout does **not** contain a working Hackura receiver or the vehicle-specific inputs. A clean T400b ZIP by itself lacks the prepared inputs for a receiver build. This installer never retrieves credentials or vendor libraries from a vehicle. Its install action uses the standard Android package manager. Startup, accessibility and Android settings permissions remain manual. Package installation alone cannot establish that projection works.
+The [public Java source](../receiver/) is available for review and host tests. Keep the prepared project in a separate folder outside this checkout. The public checkout does **not** contain a working Hackura receiver or the vehicle-specific inputs. A clean T400b ZIP by itself lacks the prepared inputs for a receiver build. This installer never retrieves credentials or vendor libraries from a vehicle. Its install action uses the standard Android package manager. Startup, accessibility and Android settings permissions remain manual. Package installation alone cannot establish that projection works.
 
 ## Start without a vehicle
 

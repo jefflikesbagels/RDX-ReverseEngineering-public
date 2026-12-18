@@ -2,7 +2,7 @@
   "snapshotDate": "2026-12-18",
   "privateHistoryIncluded": false,
   "sanitized": true,
-  "note": "Public research snapshot with Go installer, diagnostic app, tools and documentation. Private receiver inputs and local build outputs are excluded.",
+  "note": "Public Go installer, receiver sources, diagnostics, host tests and documentation. The research-pre-phase-3 tag preserves the earlier tree. Private inputs and local build outputs are excluded.",
   "files": [
     {
       "path": ".gitignore",
@@ -10,204 +10,19 @@
       "sha256": "cebd8642d02e943c18410e1a51062fe57f1327f7b157b3822c7948299ff1a294"
     },
     {
-      "path": "CURRENT-FINDINGS.md",
-      "bytes": 12480,
-      "sha256": "a7acb43a6be5fed99500784ab7610eeae4e991bfd59e805303c464b978bc2cba"
-    },
-    {
-      "path": "LATEST-TEST-PLAN.md",
-      "bytes": 20656,
-      "sha256": "1bf6cbeff94738da91be132690313a8d8c3797a2b10bc85876c7b70a0c4d67b1"
-    },
-    {
-      "path": "PORTING.md",
-      "bytes": 3465,
-      "sha256": "1cd0e1de7e007e270880829b2fcac4d9e0402cda0bc8da94e8ab466a95437049"
+      "path": "CHANGELOG.md",
+      "bytes": 1302,
+      "sha256": "c42aa3b265299991869c7be7156d3259837964cc5ee2de8b45b9b1d7b775f5d1"
     },
     {
       "path": "README.md",
-      "bytes": 8804,
-      "sha256": "c449202844a71c4abcc7b8bd247c549712219e7d6968ac62b77d851de4db2a64"
+      "bytes": 4174,
+      "sha256": "3aecc9e5a6a47816a470d6025bd983728004c3f156056e0b115f19e99fc45919"
     },
     {
       "path": "START-HERE.md",
-      "bytes": 2612,
-      "sha256": "edeb35e709276dd790d74f2427e4593aba46fd946c8363475a827b7f2a24f3be"
-    },
-    {
-      "path": "analysis/parallel-aa-receiver/src/com/google/android/projection/common/BufferPool.java",
-      "bytes": 952,
-      "sha256": "126f9f0b1948d56c5867916960e060bd4babd67eb7b52188de82e88f63cb325b"
-    },
-    {
-      "path": "analysis/parallel-aa-receiver/src/com/google/android/projection/protocol/AudioFocusPolicy.java",
-      "bytes": 536,
-      "sha256": "ff3b8fee58ba79a6a790038641e4efd46d503a626720ad0226277ea099955e56"
-    },
-    {
-      "path": "analysis/parallel-aa-receiver/src/com/google/android/projection/protocol/AudioSink.java",
-      "bytes": 12337,
-      "sha256": "ecdcc4380325ef9df3546a14c66280b1db98d06c8dc8e40b4783e3d74beeea06"
-    },
-    {
-      "path": "analysis/parallel-aa-receiver/src/com/google/android/projection/protocol/AudioSource.java",
-      "bytes": 9756,
-      "sha256": "8b67d601cda05ef7bc7aca832deff992f66774c21e78d5dbf7a999b27a71e4de"
-    },
-    {
-      "path": "analysis/parallel-aa-receiver/src/com/google/android/projection/protocol/GalReceiver.java",
-      "bytes": 6553,
-      "sha256": "db209950b8cdefafec4c21c4390dde4b5d4b2a1f5511146ddb1922f3b41413fb"
-    },
-    {
-      "path": "analysis/parallel-aa-receiver/src/com/google/android/projection/protocol/InputSource.java",
-      "bytes": 4161,
-      "sha256": "34994f87398f80613de08f26c67af9bc4fed0819c88e81688fce5ff5308a4022"
-    },
-    {
-      "path": "analysis/parallel-aa-receiver/src/com/google/android/projection/protocol/PcmFrames.java",
-      "bytes": 793,
-      "sha256": "26560d49298e10b50a5d7157fdf2377889386f112dbad763df19502067a7c160"
-    },
-    {
-      "path": "analysis/parallel-aa-receiver/src/com/google/android/projection/protocol/SensorSource.java",
-      "bytes": 4838,
-      "sha256": "b7279571f92cde128eb7b113a08b615447ba79251db8f1d788660fe963a8176e"
-    },
-    {
-      "path": "analysis/parallel-aa-receiver/src/com/google/android/projection/protocol/VideoSink.java",
-      "bytes": 2943,
-      "sha256": "9607810f730b038519e49080eaddca74610e0eedb4315cc7aad06fbedf71895a"
-    },
-    {
-      "path": "analysis/parallel-aa-receiver/src/com/rdx/fullscreen/projection/ProjectionSession.java",
-      "bytes": 6947,
-      "sha256": "8fa1bfb31d8910d0842bc696af1d92c1819fb0f6772ceab3cd742227bd1a8a38"
-    },
-    {
-      "path": "analysis/parallel-aa-receiver/src/com/rdx/fullscreen/projection/ReceiverActivity.java",
-      "bytes": 12791,
-      "sha256": "c07266310196eded66b5a577ee4250f152f6c743cd94acd47f3f8e2f0c0c9c55"
-    },
-    {
-      "path": "analysis/parallel-aa-receiver/src/com/rdx/fullscreen/projection/UsbBulkTransport.java",
-      "bytes": 6417,
-      "sha256": "7fa77649f27e02f99f41f445b992f7ed8ca5cb4defde6c42913b2c849d76079c"
-    },
-    {
-      "path": "analysis/parallel-aa-receiver/src/com/rdx/fullscreen/projection/VideoDecoder.java",
-      "bytes": 6216,
-      "sha256": "cda9cf3be91cbb45ed77cba71a9f299455f2843c88d81ef3d656113415fb9229"
-    },
-    {
-      "path": "analysis/parallel-aa-receiver/usb-helper/AndroidManifest.xml",
-      "bytes": 2426,
-      "sha256": "6d935b76cbafdc4dfb5a91bec425e7aa37fef082c52a4dcd6268f7a6e0a4f975"
-    },
-    {
-      "path": "analysis/parallel-aa-receiver/usb-helper/res/values/strings.xml",
-      "bytes": 155,
-      "sha256": "3d98fbed7f0093c72d4c1f7327a5058fd6fa411d02bfd7e30df3312743cb5e5c"
-    },
-    {
-      "path": "analysis/parallel-aa-receiver/usb-helper/res/xml/accessibility_config.xml",
-      "bytes": 532,
-      "sha256": "48fa9267244c6aa9e1bd1983b7dd559587102f38237b2f9eb57d6fb4f59f7772"
-    },
-    {
-      "path": "analysis/parallel-aa-receiver/usb-helper/res/xml/device_filter.xml",
-      "bytes": 528,
-      "sha256": "f34c6cfbf592b989144e057d27ba61788ddb58631b6fbe2ebd7aca0eabd355ae"
-    },
-    {
-      "path": "analysis/parallel-aa-receiver/usb-helper/source/com/google/android/projection/protocol/InputSource.java",
-      "bytes": 4648,
-      "sha256": "0dfaf78217110ce4e227147e8259e378cf8360fc41363faac70f5cbb3e1a225e"
-    },
-    {
-      "path": "analysis/parallel-aa-receiver/usb-helper/source/com/rdx/fullscreen/usbhelper/AaOverlayService.java",
-      "bytes": 35975,
-      "sha256": "9f33dbb0460d8186cf5edd1b2cdc8516378662bbd506f2204995f48fcbbd340d"
-    },
-    {
-      "path": "analysis/parallel-aa-receiver/usb-helper/source/com/rdx/fullscreen/usbhelper/AaSessionService.java",
-      "bytes": 25086,
-      "sha256": "ac232d39ba84972fd648c52bc6d943235649a424f2970c376bc3af87649b437b"
-    },
-    {
-      "path": "analysis/parallel-aa-receiver/usb-helper/source/com/rdx/fullscreen/usbhelper/BootBlockerReceiver.java",
-      "bytes": 580,
-      "sha256": "bb3152ac70dff62832a2a6d96f72a03340e5d4159062e4f99431159db97917c1"
-    },
-    {
-      "path": "analysis/parallel-aa-receiver/usb-helper/source/com/rdx/fullscreen/usbhelper/BootBlockerService.java",
-      "bytes": 3524,
-      "sha256": "e9553ccfa7db88e5a15b355c834502ea3cc33ae82e76289e51453c096c91ae24"
-    },
-    {
-      "path": "analysis/parallel-aa-receiver/usb-helper/source/com/rdx/fullscreen/usbhelper/FocusCapture.java",
-      "bytes": 4218,
-      "sha256": "d20e04a6a6032881bfd9cd1c2cae14d6d3c7a2373179810d173e6f1447100fa4"
-    },
-    {
-      "path": "analysis/parallel-aa-receiver/usb-helper/source/com/rdx/fullscreen/usbhelper/FocusCaptureBudget.java",
-      "bytes": 762,
-      "sha256": "1b8ddbd7973a0219f090dbdcf623628da5574bd0a3f24886e3f6d25a7a0ba947"
-    },
-    {
-      "path": "analysis/parallel-aa-receiver/usb-helper/source/com/rdx/fullscreen/usbhelper/HelperActivity.java",
-      "bytes": 15817,
-      "sha256": "6c8e971a8a2940eae482b2ef22eb2515aa0988075d68e9a9364c4685ef7befde"
-    },
-    {
-      "path": "analysis/parallel-aa-receiver/usb-helper/source/com/rdx/fullscreen/usbhelper/HomeToggle.java",
-      "bytes": 2409,
-      "sha256": "a607a498a30edecfd5f77fe765240d63ed1061bc32994c4e7623cfbc2c8e41fc"
-    },
-    {
-      "path": "analysis/parallel-aa-receiver/usb-helper/source/com/rdx/fullscreen/usbhelper/HondaPhonePolicy.java",
-      "bytes": 834,
-      "sha256": "6bc4fb9f78c2eedfc1393973d728fadb297923a067586f521f4cd561ae56548a"
-    },
-    {
-      "path": "analysis/parallel-aa-receiver/usb-helper/source/com/rdx/fullscreen/usbhelper/InputEvents.java",
-      "bytes": 5725,
-      "sha256": "94698fceacc7c83983153c9d403f6c4d6d10c29395e5c73234d08e107d7a15d3"
-    },
-    {
-      "path": "analysis/parallel-aa-receiver/usb-helper/source/com/rdx/fullscreen/usbhelper/NightModeWatcher.java",
-      "bytes": 4038,
-      "sha256": "a3e75a880b0a4b261faaa3fa6bc4a83ec20ab78078a6466ebe23251eb038ef49"
-    },
-    {
-      "path": "analysis/parallel-aa-receiver/usb-helper/source/com/rdx/fullscreen/usbhelper/OverlayTestService.java",
-      "bytes": 10223,
-      "sha256": "4b2ecac5f8f7dd08325a02397766be521ca1d74f81978330793afdff3a43fd24"
-    },
-    {
-      "path": "analysis/parallel-aa-receiver/usb-helper/source/com/rdx/fullscreen/usbhelper/PermissionClickService.java",
-      "bytes": 9815,
-      "sha256": "473d106d0ae4155127cbe3b62cc16d4977a0d1053e9af782605cdb73a0160595"
-    },
-    {
-      "path": "analysis/parallel-aa-receiver/usb-helper/source/com/rdx/fullscreen/usbhelper/UsbAttachActivity.java",
-      "bytes": 1739,
-      "sha256": "a2e38bf78331f5d708662fef728e4e5397fd228be3b01fee8e4f44d18f482ca1"
-    },
-    {
-      "path": "analysis/parallel-aa-receiver/usb-helper/source/com/rdx/fullscreen/usbhelper/UsbHelperService.java",
-      "bytes": 26946,
-      "sha256": "4530853f2aaada45a167521378f6b6fcf7213db5500e2f76fffc012f97a1d5e0"
-    },
-    {
-      "path": "analysis/parallel-aa-receiver/usb-helper/source/com/rdx/fullscreen/usbhelper/VideoGeometry.java",
-      "bytes": 3777,
-      "sha256": "17f4a3d7b9d636032bc10db001d624c75b6f9e694aed8851ee9435a2b2258548"
-    },
-    {
-      "path": "analysis/parallel-aa-receiver/usb-helper/source/com/rdx/fullscreen/usbhelper/VolumeFeedback.java",
-      "bytes": 877,
-      "sha256": "54881e19a65fa4a9dd0e72c45766fdf754d98f1904e18635b9b71dc50c1d0c78"
+      "bytes": 3152,
+      "sha256": "71b410a23494d3abb6101495c61e8282a241cced5e7052c3a497cd7a6817af95"
     },
     {
       "path": "diagnostic-app/AndroidManifest.xml",
@@ -221,18 +36,38 @@
     },
     {
       "path": "diagnostic-app/README.md",
-      "bytes": 4574,
-      "sha256": "9c37250ca8af9cd8b3d233259963e3cc16e34546a90ebe9df4c58b7ecef04792"
+      "bytes": 4844,
+      "sha256": "f0b98c8a731e8c1c0783c40bc1dded6889f517b87beba7cb6aabd5ed55cef939"
     },
     {
       "path": "diagnostic-app/VALIDATION.md",
-      "bytes": 3487,
-      "sha256": "558af31bf8b428d9b03b8300b2fe8c6bf77d6338ad4c35776a1ab9a35439a460"
+      "bytes": 3716,
+      "sha256": "25a9964b419291f043b85302da00918151f07d9a567425bcb38b84f02f88dc8a"
     },
     {
       "path": "diagnostic-app/source/org/rdxresearch/diagnostics/DiagnosticActivity.java",
       "bytes": 8794,
       "sha256": "0d4fb154857d02ae1ab24e23cea9220d0ba1af3df1132a6ebb11ccfc54b199bb"
+    },
+    {
+      "path": "docs/ARCHIVE.md",
+      "bytes": 3013,
+      "sha256": "7e95bc51777eb12f5b3b491002eb7ce5e656329ab7f2fe40da51f1314ce67e50"
+    },
+    {
+      "path": "docs/COMPATIBILITY.md",
+      "bytes": 12399,
+      "sha256": "5a67ec7a335aa15af327d75d0bec60a961c1f31b6891633add3ab98f7c519e8c"
+    },
+    {
+      "path": "docs/DEVELOPMENT-LOG.md",
+      "bytes": 21924,
+      "sha256": "8ac4734a5272cd6425f361a4e4f9e4ddc5c93d0ef3a82ba506a0f4aaaf54d0b3"
+    },
+    {
+      "path": "docs/PORTING.md",
+      "bytes": 2808,
+      "sha256": "cb7194055d0fd507fbd909466e561c66fa060ffad287b6cc86062a19422cfd30"
     },
     {
       "path": "downloads/headunit-diagnostics-0.1.0-build.json",
@@ -246,8 +81,8 @@
     },
     {
       "path": "installer/README.md",
-      "bytes": 10692,
-      "sha256": "4e5ef966da6372f78039cf6732369b285a8f2f786fe969b32d2bf274ea33a476"
+      "bytes": 10999,
+      "sha256": "42f93a305d128fc406f355d4fccc0ceec659bcfac7055840d2e57d33389c7200"
     },
     {
       "path": "installer/default.nix",
@@ -390,704 +225,244 @@
       "sha256": "6e4152a04eae8a7ac44249a3351c6ab5c1428c12114242cc88d5e4458f034b14"
     },
     {
-      "path": "scripts/Analyze-RdxArchives.ps1",
-      "bytes": 3227,
-      "sha256": "13e4a3ace1419572b14105423d94a8bea005c546c38ff3dc53dec09374f193f8"
+      "path": "receiver/README.md",
+      "bytes": 1109,
+      "sha256": "917c61c8048de2ecb4bf53ecfb9520faa2bfe43f70a96b0c3e2ebab0584ec179"
     },
     {
-      "path": "scripts/Analyze-RdxLive01.ps1",
-      "bytes": 7847,
-      "sha256": "a4df5b2dd5790bc8c3d4aaf83645d1ef22bfe17d094281b1cac1a594abfc6288"
+      "path": "receiver/src/com/google/android/projection/common/BufferPool.java",
+      "bytes": 952,
+      "sha256": "126f9f0b1948d56c5867916960e060bd4babd67eb7b52188de82e88f63cb325b"
     },
     {
-      "path": "scripts/Analyze-RdxLive02.ps1",
-      "bytes": 9473,
-      "sha256": "c51e9c7e5fc70449b81eef765fda9e24130368b2aa6340e7020383cf99374661"
+      "path": "receiver/src/com/google/android/projection/protocol/AudioFocusPolicy.java",
+      "bytes": 536,
+      "sha256": "ff3b8fee58ba79a6a790038641e4efd46d503a626720ad0226277ea099955e56"
     },
     {
-      "path": "scripts/Analyze-RdxParallelNative.ps1",
-      "bytes": 2259,
-      "sha256": "f652729bb1f989d84b0996ccdcf0bd27195b030772dc517f7ceb963681686b6b"
+      "path": "receiver/src/com/google/android/projection/protocol/AudioSink.java",
+      "bytes": 12337,
+      "sha256": "ecdcc4380325ef9df3546a14c66280b1db98d06c8dc8e40b4783e3d74beeea06"
     },
     {
-      "path": "scripts/Audit-RdxCollectedUpdateStack.ps1",
-      "bytes": 4976,
-      "sha256": "4324c9858a101441f436cf5a7a0677c927e26245c71eeb05dc6049b424e1b07d"
+      "path": "receiver/src/com/google/android/projection/protocol/AudioSource.java",
+      "bytes": 9756,
+      "sha256": "8b67d601cda05ef7bc7aca832deff992f66774c21e78d5dbf7a999b27a71e4de"
     },
     {
-      "path": "scripts/Audit-RdxDeploymentStatic.ps1",
-      "bytes": 2364,
-      "sha256": "641dba975ed55e61d36de3da8173282ee3e1eacf9837265300c16c9e875d8ef5"
+      "path": "receiver/src/com/google/android/projection/protocol/GalReceiver.java",
+      "bytes": 6553,
+      "sha256": "db209950b8cdefafec4c21c4390dde4b5d4b2a1f5511146ddb1922f3b41413fb"
     },
     {
-      "path": "scripts/Audit-RdxDexLoaders.ps1",
-      "bytes": 2858,
-      "sha256": "5c2d4d6264cd31584ae470ef52a3055ba38d3e637ad0fcb646c424b97e1c1f4c"
+      "path": "receiver/src/com/google/android/projection/protocol/InputSource.java",
+      "bytes": 4161,
+      "sha256": "34994f87398f80613de08f26c67af9bc4fed0819c88e81688fce5ff5308a4022"
     },
     {
-      "path": "scripts/Audit-RdxOfflineFoundation.ps1",
-      "bytes": 7514,
-      "sha256": "7c040ac6758459dd1522a7eb9cfc373ddf6d863854306552b4d4765f43b66e0c"
+      "path": "receiver/src/com/google/android/projection/protocol/PcmFrames.java",
+      "bytes": 793,
+      "sha256": "26560d49298e10b50a5d7157fdf2377889386f112dbad763df19502067a7c160"
     },
     {
-      "path": "scripts/Audit-RdxParallelPermissions.ps1",
-      "bytes": 1170,
-      "sha256": "c46de77ca7dc5eb22a784ff6872f98b064f633c5536f996d2c7e8c6c957c4415"
+      "path": "receiver/src/com/google/android/projection/protocol/SensorSource.java",
+      "bytes": 4838,
+      "sha256": "b7279571f92cde128eb7b113a08b615447ba79251db8f1d788660fe963a8176e"
     },
     {
-      "path": "scripts/Audit-RdxRootNative.ps1",
-      "bytes": 1969,
-      "sha256": "a1777a2b1c489d6c952d43cc83acc8790100feb0a99c84b8dbfd42f7a06d6538"
+      "path": "receiver/src/com/google/android/projection/protocol/VideoSink.java",
+      "bytes": 2943,
+      "sha256": "9607810f730b038519e49080eaddca74610e0eedb4315cc7aad06fbedf71895a"
     },
     {
-      "path": "scripts/Build-RdxApi22Qualifier.ps1",
-      "bytes": 5782,
-      "sha256": "7f9a8b3f727279cfd99d36bc7843b61a46bdae578448f779d472846d51dea481"
+      "path": "receiver/src/com/rdx/fullscreen/projection/ProjectionSession.java",
+      "bytes": 6947,
+      "sha256": "8fa1bfb31d8910d0842bc696af1d92c1819fb0f6772ceab3cd742227bd1a8a38"
     },
     {
-      "path": "scripts/Build-RdxBoundedHarness.ps1",
-      "bytes": 4593,
-      "sha256": "045231cd1e17de34ea3022671f1fd820c8d422bfc6b6651c8118d484ef0e7c2f"
+      "path": "receiver/src/com/rdx/fullscreen/projection/ReceiverActivity.java",
+      "bytes": 12791,
+      "sha256": "c07266310196eded66b5a577ee4250f152f6c743cd94acd47f3f8e2f0c0c9c55"
     },
     {
-      "path": "scripts/Build-RdxCleanFoundation.ps1",
-      "bytes": 9238,
-      "sha256": "9f3c590cdd9d0cac710c5104bb5a23996147a9a9d54c5dc9085bfa93f3ab2757"
+      "path": "receiver/src/com/rdx/fullscreen/projection/UsbBulkTransport.java",
+      "bytes": 6417,
+      "sha256": "7fa77649f27e02f99f41f445b992f7ed8ca5cb4defde6c42913b2c849d76079c"
     },
     {
-      "path": "scripts/Build-RdxLive02Synthetic.ps1",
-      "bytes": 3667,
-      "sha256": "62284839f5427d296093c1a3ddb4bd696e3e662796cac8016363773fbe6a7a27"
+      "path": "receiver/src/com/rdx/fullscreen/projection/VideoDecoder.java",
+      "bytes": 6216,
+      "sha256": "cda9cf3be91cbb45ed77cba71a9f299455f2843c88d81ef3d656113415fb9229"
     },
     {
-      "path": "scripts/Build-RdxM6Aoa.ps1",
-      "bytes": 4428,
-      "sha256": "690a058005df4f4484b9ef3f75e9dad825e7bec968bef5eebbc920d7fab41edd"
+      "path": "receiver/usb-helper/AndroidManifest.xml",
+      "bytes": 2426,
+      "sha256": "6d935b76cbafdc4dfb5a91bec425e7aa37fef082c52a4dcd6268f7a6e0a4f975"
     },
     {
-      "path": "scripts/Build-RdxOfflinePatch.ps1",
-      "bytes": 6144,
-      "sha256": "5cdb35ad53d1c8e78b54dd152b919cc9b95107730fba6392f7fe20344ac4bbe2"
+      "path": "receiver/usb-helper/res/values/strings.xml",
+      "bytes": 155,
+      "sha256": "3d98fbed7f0093c72d4c1f7327a5058fd6fa411d02bfd7e30df3312743cb5e5c"
     },
     {
-      "path": "scripts/Build-RdxParallelReceiver.ps1",
-      "bytes": 8463,
-      "sha256": "1114e75b825c667ec3dccfa41e356cf5ca3876a8f724ea9a711077fc628936b5"
+      "path": "receiver/usb-helper/res/xml/accessibility_config.xml",
+      "bytes": 532,
+      "sha256": "48fa9267244c6aa9e1bd1983b7dd559587102f38237b2f9eb57d6fb4f59f7772"
     },
     {
-      "path": "scripts/Build-RdxUsbHelper.ps1",
-      "bytes": 10277,
-      "sha256": "b060c4d0a5b7493d9fa3a6636c43e7749509066a4a00469006789cb022c67f4d"
+      "path": "receiver/usb-helper/res/xml/device_filter.xml",
+      "bytes": 528,
+      "sha256": "f34c6cfbf592b989144e057d27ba61788ddb58631b6fbe2ebd7aca0eabd355ae"
     },
     {
-      "path": "scripts/Capture-RdxBoundedBaseline.ps1",
-      "bytes": 4609,
-      "sha256": "08f2aa9c0b888c8c2a0f27cfda6562ac2da2a5377eba40053fa5180dfa9e5d12"
+      "path": "receiver/usb-helper/source/com/google/android/projection/protocol/InputSource.java",
+      "bytes": 4648,
+      "sha256": "0dfaf78217110ce4e227147e8259e378cf8360fc41363faac70f5cbb3e1a225e"
     },
     {
-      "path": "scripts/Capture-RdxEveningSurvey.ps1",
-      "bytes": 8483,
-      "sha256": "017344bff0967d46f6ebf07e1ca13cbb38d5f38deba2a363207f147e47e38b36"
+      "path": "receiver/usb-helper/source/com/rdx/fullscreen/usbhelper/AaOverlayService.java",
+      "bytes": 35975,
+      "sha256": "9f33dbb0460d8186cf5edd1b2cdc8516378662bbd506f2204995f48fcbbd340d"
     },
     {
-      "path": "scripts/Capture-RdxReadOnly.ps1",
-      "bytes": 2670,
-      "sha256": "94ed3aa4ab240c9427a1d012f24f6dc88cd32fb8fa82ef48f0cadcc6266b5a93"
+      "path": "receiver/usb-helper/source/com/rdx/fullscreen/usbhelper/AaSessionService.java",
+      "bytes": 25086,
+      "sha256": "ac232d39ba84972fd648c52bc6d943235649a424f2970c376bc3af87649b437b"
     },
     {
-      "path": "scripts/Collect-RdxParallelReceiverReadOnly.ps1",
-      "bytes": 2504,
-      "sha256": "775b446803ca062991be3f132f71dfca3a205075c4ee3b44b0104091c67bdd5b"
+      "path": "receiver/usb-helper/source/com/rdx/fullscreen/usbhelper/BootBlockerReceiver.java",
+      "bytes": 580,
+      "sha256": "bb3152ac70dff62832a2a6d96f72a03340e5d4159062e4f99431159db97917c1"
     },
     {
-      "path": "scripts/Collect-RdxUpdateStackReadOnly.ps1",
-      "bytes": 6076,
-      "sha256": "ed701af71e448df580fd0eea12caadfe1858f64b12d3bc6ec25479feb12268f4"
+      "path": "receiver/usb-helper/source/com/rdx/fullscreen/usbhelper/BootBlockerService.java",
+      "bytes": 3524,
+      "sha256": "e9553ccfa7db88e5a15b355c834502ea3cc33ae82e76289e51453c096c91ae24"
     },
     {
-      "path": "scripts/Compare-RdxProtocolBuilds.ps1",
-      "bytes": 2497,
-      "sha256": "926cc6e4c5287f6d2324eb6e39d07f628a1fcab556ecd80375a5fd13e7720306"
+      "path": "receiver/usb-helper/source/com/rdx/fullscreen/usbhelper/FocusCapture.java",
+      "bytes": 4218,
+      "sha256": "d20e04a6a6032881bfd9cd1c2cae14d6d3c7a2373179810d173e6f1447100fa4"
     },
     {
-      "path": "scripts/Compare-RdxRedBendArchives.ps1",
-      "bytes": 2844,
-      "sha256": "42b7d319cd9bcd6d6e5b78fc000421ccb5ff2b47d03ec8fa2f8326c8bf0d932c"
+      "path": "receiver/usb-helper/source/com/rdx/fullscreen/usbhelper/FocusCaptureBudget.java",
+      "bytes": 762,
+      "sha256": "1b8ddbd7973a0219f090dbdcf623628da5574bd0a3f24886e3f6d25a7a0ba947"
     },
     {
-      "path": "scripts/Convert-RdxM4Result.ps1",
-      "bytes": 3850,
-      "sha256": "05647232c72d26232219befa387092541b90f7676a61d3773cd909dd23e31e4e"
+      "path": "receiver/usb-helper/source/com/rdx/fullscreen/usbhelper/HelperActivity.java",
+      "bytes": 15817,
+      "sha256": "6c8e971a8a2940eae482b2ef22eb2515aa0988075d68e9a9364c4685ef7befde"
     },
     {
-      "path": "scripts/Convert-RdxM5Dump.ps1",
-      "bytes": 2949,
-      "sha256": "902814d0bc1a1d7416c527c8f97186bf5b6e114cb266dff75ad863c9f4bb90b0"
+      "path": "receiver/usb-helper/source/com/rdx/fullscreen/usbhelper/HomeToggle.java",
+      "bytes": 2409,
+      "sha256": "a607a498a30edecfd5f77fe765240d63ed1061bc32994c4e7623cfbc2c8e41fc"
     },
     {
-      "path": "scripts/Disassemble-RdxLoadInitializers.ps1",
-      "bytes": 6374,
-      "sha256": "623b30ff1fa8b18784cf31a250bbe3ff3b1d9829ca8a6ee82a35b2bedc3aba37"
+      "path": "receiver/usb-helper/source/com/rdx/fullscreen/usbhelper/HondaPhonePolicy.java",
+      "bytes": 834,
+      "sha256": "6bc4fb9f78c2eedfc1393973d728fadb297923a067586f521f4cd561ae56548a"
     },
     {
-      "path": "scripts/Disassemble-RdxUpdateFunctions.ps1",
-      "bytes": 6658,
-      "sha256": "fbae9e040c98ae258d8b81a07ee4b615f4c43b66b9409174ef5a8aab9f736722"
+      "path": "receiver/usb-helper/source/com/rdx/fullscreen/usbhelper/InputEvents.java",
+      "bytes": 5725,
+      "sha256": "94698fceacc7c83983153c9d403f6c4d6d10c29395e5c73234d08e107d7a15d3"
     },
     {
-      "path": "scripts/Finalize-RdxM5LiveReport.ps1",
-      "bytes": 16543,
-      "sha256": "8587b33ae75aafb691e8bf3d1b706d3dc38ee0ae1672d059f5e1103b5f7406b6"
+      "path": "receiver/usb-helper/source/com/rdx/fullscreen/usbhelper/NightModeWatcher.java",
+      "bytes": 4038,
+      "sha256": "a3e75a880b0a4b261faaa3fa6bc4a83ec20ab78078a6466ebe23251eb038ef49"
     },
     {
-      "path": "scripts/Finalize-RdxM6Offline.ps1",
-      "bytes": 8923,
-      "sha256": "117aa2ff76f3d4ec6a53adcb003fe09491656cecf9783f0ee5245fab1ba34dd5"
+      "path": "receiver/usb-helper/source/com/rdx/fullscreen/usbhelper/OverlayTestService.java",
+      "bytes": 10223,
+      "sha256": "4b2ecac5f8f7dd08325a02397766be521ca1d74f81978330793afdff3a43fd24"
     },
     {
-      "path": "scripts/Finalize-RdxOfflineFreeze.ps1",
-      "bytes": 9145,
-      "sha256": "90a717584da1c8bf8e9dde517623e843009dca2f9ced569037a4e4e2363d91dd"
+      "path": "receiver/usb-helper/source/com/rdx/fullscreen/usbhelper/PermissionClickService.java",
+      "bytes": 9815,
+      "sha256": "473d106d0ae4155127cbe3b62cc16d4977a0d1053e9af782605cdb73a0160595"
     },
     {
-      "path": "scripts/Finalize-RdxParallelReports.ps1",
-      "bytes": 4534,
-      "sha256": "e73e2a65d608529ee6498dae9d0f6fad0d2e72fd855903c40249dff8c0ebec98"
+      "path": "receiver/usb-helper/source/com/rdx/fullscreen/usbhelper/UsbAttachActivity.java",
+      "bytes": 1739,
+      "sha256": "a2e38bf78331f5d708662fef728e4e5397fd228be3b01fee8e4f44d18f482ca1"
     },
     {
-      "path": "scripts/Finalize-RdxWarningPhoneFree.ps1",
-      "bytes": 7916,
-      "sha256": "5eb7e74cc6e5f0b97b94d759ff1eead643b6db2ad40dd4fc727ca3e8f2e65dcf"
+      "path": "receiver/usb-helper/source/com/rdx/fullscreen/usbhelper/UsbHelperService.java",
+      "bytes": 26946,
+      "sha256": "4530853f2aaada45a167521378f6b6fcf7213db5500e2f76fffc012f97a1d5e0"
     },
     {
-      "path": "scripts/Freeze-RdxApi22Qualifier.ps1",
-      "bytes": 3093,
-      "sha256": "3cbd630d95540299f71b483f3eca29313f3ab3923346022adc4126298b5fcc2c"
+      "path": "receiver/usb-helper/source/com/rdx/fullscreen/usbhelper/VideoGeometry.java",
+      "bytes": 3777,
+      "sha256": "17f4a3d7b9d636032bc10db001d624c75b6f9e694aed8851ee9435a2b2258548"
     },
     {
-      "path": "scripts/Freeze-RdxM6Aoa.ps1",
-      "bytes": 3251,
-      "sha256": "0936b6f9db048ffd9298c7807d74bde4eaa48bf76099267b7ba5507e6ced0251"
+      "path": "receiver/usb-helper/source/com/rdx/fullscreen/usbhelper/VolumeFeedback.java",
+      "bytes": 877,
+      "sha256": "54881e19a65fa4a9dd0e72c45766fdf754d98f1904e18635b9b71dc50c1d0c78"
     },
     {
-      "path": "scripts/Generate-RdxDecoderClips.ps1",
-      "bytes": 4954,
-      "sha256": "3a149a33b83b5d8420215056aa59dadd1946d361aba73f256726c47bfd3adcc3"
-    },
-    {
-      "path": "scripts/Get-RdxFactoryReadOnly.ps1",
-      "bytes": 3243,
-      "sha256": "740e58c2ea410d562609ac864c067752444a9e83147c240372e1cdec1a69bd9c"
-    },
-    {
-      "path": "scripts/Get-RdxPortableFfmpeg.ps1",
-      "bytes": 3297,
-      "sha256": "497803ccc9ec1021c065ae9c9c4a531f50b124a333ad0c8613fa23d6daaa236c"
-    },
-    {
-      "path": "scripts/Inspect-RdxPolicyStructure.ps1",
-      "bytes": 5659,
-      "sha256": "1d9b3adb66115ef4c055d22393be9cb1d063da764b076a9033d1b0c5e4f44a6e"
-    },
-    {
-      "path": "scripts/InspectUpdateRoot.java",
-      "bytes": 1070,
-      "sha256": "2dcda0547cbd665ed00004ba813e13ec60725c1534070eef4200a63ee545992d"
-    },
-    {
-      "path": "scripts/Inventory-RdxResearchPackages.ps1",
-      "bytes": 3021,
-      "sha256": "3967e19f213cb249c40418b91324d5850ae5011ae8dbb705b962ce395d0f0b2b"
-    },
-    {
-      "path": "scripts/Invoke-CodexDelegate.ps1",
-      "bytes": 4839,
-      "sha256": "d0ff9cf94e526a2dc96fb9ce6af91116b5309f2be5c42766cb7de72574065e80"
-    },
-    {
-      "path": "scripts/Invoke-RdxLive01Adb.ps1",
-      "bytes": 1857,
-      "sha256": "f5b69ca520e9bb00e7e14c3834e051a3d44a786ba92dbda96471ed682f3cbfb7"
-    },
-    {
-      "path": "scripts/Invoke-RdxLive02Adb.ps1",
-      "bytes": 1858,
-      "sha256": "63cb2c1351384a35296cd6f4ebfba7cdc2f6276f4db94312c85ffe9364987be4"
-    },
-    {
-      "path": "scripts/Invoke-RdxM4Evidence.ps1",
-      "bytes": 2281,
-      "sha256": "075f33d385c46116326be0b61fe5fd038fe90e606db533555daf10699c7b62c3"
-    },
-    {
-      "path": "scripts/Invoke-UsbPermissionTap.ps1",
-      "bytes": 4626,
-      "sha256": "6b1690f81f7cb348a8a15505a2007287a5c3cd0c71214d90dab3338c147e9ed9"
-    },
-    {
-      "path": "scripts/Measure-M5ReadinessLatency.ps1",
-      "bytes": 10222,
-      "sha256": "8f098895cf3363676a21930b86c8d7a09a996bd11dbb6a8c1f396477214476e4"
-    },
-    {
-      "path": "scripts/New-RdxHondaMediaFixtures.ps1",
-      "bytes": 4212,
-      "sha256": "fb0cd9ee18da40cfba3a044b65e69df7e2b7641abe5c7c5cb212c95cd316f5ba"
-    },
-    {
-      "path": "scripts/New-RdxLoopbackCredentials.ps1",
-      "bytes": 3320,
-      "sha256": "4c3973c051e9413fb49724342c14e0b8b5f73a139fad01043cb5766e36c07d37"
-    },
-    {
-      "path": "scripts/New-RdxProtocolGoldenFixtures.ps1",
-      "bytes": 5755,
-      "sha256": "79d67bc14729587bbe2a03353113d4169ef74cdfed77398136577f0d5c239969"
-    },
-    {
-      "path": "scripts/New-RdxSessionFixtures.ps1",
-      "bytes": 6066,
-      "sha256": "de59d1094c2075a87908dc80df08fb769e207869446cacf06701a82df47f8e40"
-    },
-    {
-      "path": "scripts/New-RdxVideoDataFixtures.ps1",
-      "bytes": 3848,
-      "sha256": "03fd939680757f76d8717c032542e36f8595fe7b77eae828bc5872c4322096d5"
-    },
-    {
-      "path": "scripts/Prepare-RdxFullscreenCandidate.ps1",
-      "bytes": 2263,
-      "sha256": "526ca26d571e89c767209aa3e8d71ceaec54e1dab84d6c38ac4edf3b692ae3f8"
-    },
-    {
-      "path": "scripts/RdxDex.cs",
-      "bytes": 5609,
-      "sha256": "1b636d379acf611bb62d62b8dbe7abd632bde72802b3f5b99922fd7db7221535"
-    },
-    {
-      "path": "scripts/RdxDexApi.cs",
-      "bytes": 1383,
-      "sha256": "ed8da09efebd7bb8bc80416208125c4957d4daeedc80e87e8f701678a605a83b"
-    },
-    {
-      "path": "scripts/RdxElf.cs",
-      "bytes": 3578,
-      "sha256": "375c566502af4b46427eb202206f7a20278aef17597d0c4406ca8395f895742c"
-    },
-    {
-      "path": "scripts/RdxH264Sps.cs",
-      "bytes": 2580,
-      "sha256": "e4b0acac9c401b72064641fe5a4b3faad52c19dbefad337dadf4109a6fca6133"
-    },
-    {
-      "path": "scripts/RdxLocalScan.cs",
-      "bytes": 4353,
-      "sha256": "5be2a69a825961e26550bedef90d0a2b561bda3ba62c6b703dbaeb111018f2e2"
-    },
-    {
-      "path": "scripts/RdxRecoveryRootScan.cs",
-      "bytes": 4424,
-      "sha256": "c59c45f192e9746958e2d517c49e5c1619f5b1c87dced49869d63c73d1ed03fa"
-    },
-    {
-      "path": "scripts/Review-RdxApi22Provider.ps1",
-      "bytes": 7202,
-      "sha256": "632f63d97656e1d5c137820251313260527a02ce05452c9467adf59d1a60bbbb"
-    },
-    {
-      "path": "scripts/Run-CarTest.ps1",
-      "bytes": 4398,
-      "sha256": "364e1b8850c2ee80e078ddd409e1839a324312f6f86c895f759dd0f9aec86de4"
-    },
-    {
-      "path": "scripts/Scan-RdxWarningArtifacts.ps1",
-      "bytes": 1653,
-      "sha256": "827fdf7fbd10c7853f2a70f5bf07c04d8647709b9a33dc7b7ba071215b02018d"
-    },
-    {
-      "path": "scripts/Scan-RdxWarningArtifacts.py",
-      "bytes": 1687,
-      "sha256": "4cf8347236515245037a9e008b4c5a5337ee2952bfafcb790fe6c3b46948589a"
-    },
-    {
-      "path": "scripts/Seal-M5LockTaskGuardOffline.ps1",
-      "bytes": 5786,
-      "sha256": "18f0511e22a17c7f26521d270cfaa6cbf19a49a7cdb7664b7d52d38a650a923a"
-    },
-    {
-      "path": "scripts/Seal-RdxM6Offline.ps1",
-      "bytes": 11633,
-      "sha256": "b2c39143335c66bbf58e5f1b40d38c83247f814c45fedb492a5ecd588c3ce74b"
-    },
-    {
-      "path": "scripts/Seal-RdxOfflineFreeze.ps1",
-      "bytes": 6380,
-      "sha256": "f8e5145e6a47e3f4552563c7ff81948c13dd489192d4457c4834f68c927a07db"
-    },
-    {
-      "path": "scripts/Start-RdxClaude.ps1",
-      "bytes": 6375,
-      "sha256": "255bb0a494c2f38f69d17ac19b6048b0c2b9f501bf22dacb6a1855e2908a5f5f"
-    },
-    {
-      "path": "scripts/Test-CandidateAaApk.ps1",
-      "bytes": 11546,
-      "sha256": "dbc0a72b49851b4b58858e15a96670cda8f8a15d5616bf077874d2d98f9dfcf6"
-    },
-    {
-      "path": "scripts/Test-M5ArmReadiness.ps1",
-      "bytes": 9496,
-      "sha256": "46958d5aed4afb116d26fb335230b62f83e257fc871c3da68ae05d3364c01574"
-    },
-    {
-      "path": "scripts/Test-RdxFreezeTools.ps1",
-      "bytes": 2976,
-      "sha256": "1146a9769d021b2b9041ad068c738511ef318d424ed9163193ada4676ad415e9"
-    },
-    {
-      "path": "scripts/Test-RdxM5Dump.ps1",
-      "bytes": 3273,
-      "sha256": "456ab17910acf09a480749d78ee403b63e96e4464f6af10a3ab309290e041c29"
-    },
-    {
-      "path": "scripts/Test-RdxM5Retry.ps1",
-      "bytes": 1388,
-      "sha256": "4963718f1d668c4e60be77006e03c5cec771001a89c718082ba819cdcc63121a"
-    },
-    {
-      "path": "scripts/Test-RdxM6OfflineTools.ps1",
-      "bytes": 4245,
-      "sha256": "ea63a48560659d5850b03ab271c21dfbc010e149d7f6ace9f4e47d0b365bef17"
-    },
-    {
-      "path": "scripts/Test-RdxRealTlsLoopback.ps1",
-      "bytes": 1664,
-      "sha256": "54a489f2a5781a8e9cf10fd1b9738ba0a62d59ad00335fec1b80083337c5bfe2"
-    },
-    {
-      "path": "scripts/Trace-RdxParallelNativeCalls.ps1",
-      "bytes": 3675,
-      "sha256": "a7eada8db599ade1d8f4f735112623734f833bef02788de2f4b052e92ae3c9d3"
-    },
-    {
-      "path": "scripts/Validate-RdxApi22Qualification.ps1",
-      "bytes": 6036,
-      "sha256": "0619e7cfd3cc9736a3e8cbcb7a282df1fa512c42fc536c0a413842887c9e813b"
-    },
-    {
-      "path": "scripts/Validate-RdxM5Retry.ps1",
-      "bytes": 4360,
-      "sha256": "5aae7f81189c275fc413296ff3a06faa88a9b69205127a9fcae25172e181dc2b"
-    },
-    {
-      "path": "scripts/Validate-RdxM7MediaConfig.ps1",
-      "bytes": 6019,
-      "sha256": "03bb0d80e6404782cb2db314962f33e8d12338852c0cd622826072ab6d1ec0d9"
-    },
-    {
-      "path": "scripts/Validate-RdxM7Session.ps1",
-      "bytes": 5959,
-      "sha256": "ebf0f1094e7f31408b51705f68bd5636f4b29bd2471304e3d9e7782a3ee6d8a4"
-    },
-    {
-      "path": "scripts/Validate-RdxM7VideoData.ps1",
-      "bytes": 7491,
-      "sha256": "9d66af1da8621a475adb6d70cbb0efb669fabed1dd2770d98436533b96a75853"
-    },
-    {
-      "path": "scripts/Validate-RdxProtocolCore.ps1",
-      "bytes": 5629,
-      "sha256": "bf425f350b9990efa647e0f35a6d7faed4cbb190a7ae06e33bbc1a5f48ca547f"
-    },
-    {
-      "path": "scripts/Validate-RdxProtocolOfflineSession.ps1",
-      "bytes": 4163,
-      "sha256": "ad8652fcf58cf615c7f25b188b864c6d359eca53affe956bb48786cd9a15e744"
-    },
-    {
-      "path": "scripts/Validate-RdxRealTlsLoopback.ps1",
-      "bytes": 5644,
-      "sha256": "e93e094ab0941f0a4102bfda058ea6a69b478bf2a14b454903ad55852eb7decb"
-    },
-    {
-      "path": "scripts/Validate-RdxSecureBody.ps1",
-      "bytes": 5629,
-      "sha256": "f7a6df9ce9baaae1f173d4a922c466625d980177643c29d03f68216c4b0e74c9"
-    },
-    {
-      "path": "scripts/Verify-RdxDecoderAssets.ps1",
-      "bytes": 2901,
-      "sha256": "a03c4b1a97f2d2ddbe434787a4f47f39f4ce1a218fbef426b2343a338e057f64"
-    },
-    {
-      "path": "scripts/Verify-RdxLive01Final.ps1",
-      "bytes": 4155,
-      "sha256": "2bcd8cce5f02ddb217e8160f8b6ab8c73e5e104cd0aa104217a9a726fd0d9bd0"
-    },
-    {
-      "path": "scripts/Verify-RdxLive02Final.ps1",
-      "bytes": 5858,
-      "sha256": "eae99366015b7c0661b966a26e6446ae1c8dfef6bc76fa6854191e0105db888d"
-    },
-    {
-      "path": "scripts/Verify-RdxOfflineContinuation.ps1",
-      "bytes": 3519,
-      "sha256": "1ff9380c2d4849927ae0d2495eca395248249ddccc1783a81c203c5dc78841be"
-    },
-    {
-      "path": "scripts/Verify-RdxOfflineImplementation.ps1",
-      "bytes": 5335,
-      "sha256": "b31af7aa4bf992b3d8332519c91a4b97caee14e2cce1eb359ba8cb58188d5348"
-    },
-    {
-      "path": "scripts/Verify-RdxParallelFinal.ps1",
-      "bytes": 4230,
-      "sha256": "f91bfe81b39c4490e09332e17ada62d37260042d39ab59eff8bc8673e5aa3ac8"
-    },
-    {
-      "path": "scripts/Verify-RdxParallelPrototype.ps1",
-      "bytes": 6709,
-      "sha256": "f92f021fb55d17cbce4078c7d9e79fbe896a67b2af47ee57536aab6403775077"
-    },
-    {
-      "path": "scripts/Verify-RdxRecoveryRootReports.ps1",
-      "bytes": 4768,
-      "sha256": "bc288dbcdfb8fae5e81d8585d52423479ea67a87e58d88a085f9b963d3fb5a24"
-    },
-    {
-      "path": "scripts/device-car-test-watchdog.sh",
-      "bytes": 490,
-      "sha256": "3a671c86154aa96e15178265a0553c6264100983f4afd94e36d859d0ee3d1e8d"
-    },
-    {
-      "path": "scripts/device-kill-honda.sh",
-      "bytes": 712,
-      "sha256": "b98b2d1cc254b41e916d137545acc080f64e8ddbde170d571e2e57c25edea780"
-    },
-    {
-      "path": "scripts/pre-test-diagnostics.sh",
-      "bytes": 3801,
-      "sha256": "9f9441ae7687aa15c39ff251e9b7c00fe93722dfa5dafaf2b2de45dd215d9eec"
-    },
-    {
-      "path": "scripts/v6-permission-bypass.ps1",
-      "bytes": 10317,
-      "sha256": "1e7f1c120b5070a9626b0b53ae34a2dff44976cbd370a151f4bd486fb9441da9"
-    },
-    {
-      "path": "scripts/v6g-car-test.ps1",
-      "bytes": 5067,
-      "sha256": "712099631d2de63285d041eeed11ac714b27f7dd7e6b270d5532fbfa0fb8d19a"
-    },
-    {
-      "path": "tools/Test-RdxOfflineIntegrity.ps1",
-      "bytes": 1175,
-      "sha256": "c4a6fe519749f446123dae868dcde02f1b3bcfe354299e0a84ea3841406bb8e2"
-    },
-    {
-      "path": "tools/api22/Compare-Api22TlsResults.ps1",
-      "bytes": 2680,
-      "sha256": "927ea278d750c19eb15e7d847bd3f6078aca8794f38087ccc0423856c2c79e74"
-    },
-    {
-      "path": "tools/api22/EmulatorSafety.ps1",
-      "bytes": 1046,
-      "sha256": "91555a97a447d0e4e7ae34d63c9a8bca17f1adb83e9eec038c1b0d5cd8a4a6bc"
-    },
-    {
-      "path": "tools/api22/Invoke-Api22TlsQualification.ps1",
-      "bytes": 5900,
-      "sha256": "a725a0ef26066f2ed6d7568b6f476dc38d2b442baf7c4b1ea4fa6cdcdb2dfd1e"
-    },
-    {
-      "path": "tools/api22/Search-LocalApi22Assets.ps1",
-      "bytes": 5932,
-      "sha256": "b4cfc36bbebbbf3e5766addd0dd8f22fd69393195c45a6699c3727c1919ace1a"
-    },
-    {
-      "path": "tools/api22/Test-QualifierApk.ps1",
-      "bytes": 4027,
-      "sha256": "2784bbdb389cf4fd5fe314de1ee5e3e4af7f5264ca9afde6c0b59073de2539c3"
-    },
-    {
-      "path": "tools/car-test/BZoneSwipeTest.java",
+      "path": "tests/BZoneSwipeTest.java",
       "bytes": 5381,
       "sha256": "4e11856cf4990aeb21a821de531990f621dfc0902e2619ba71ccaaff6b6a89be"
     },
     {
-      "path": "tools/car-test/CarTest.Core.ps1",
-      "bytes": 22903,
-      "sha256": "0345a3884e058fb450b3c7db77cc334f41885e57d60473316d4edadff45d63f4"
-    },
-    {
-      "path": "tools/car-test/DownMotionOnlyTest.java",
+      "path": "tests/DownMotionOnlyTest.java",
       "bytes": 3430,
       "sha256": "474b3f866a16f69eb8c60e816ea21ab5b18bceeaa34e0c207d844002831bf381"
     },
     {
-      "path": "tools/car-test/FocusCaptureBudgetTest.java",
+      "path": "tests/FocusCaptureBudgetTest.java",
       "bytes": 1107,
       "sha256": "bb67aa3101e88eebe29e0e5b28273cabd3214bdf2668d03719b5661623acd272"
     },
     {
-      "path": "tools/car-test/HondaPhonePolicyTest.java",
+      "path": "tests/HondaPhonePolicyTest.java",
       "bytes": 1376,
       "sha256": "4eb0d721cef8baf77548ceb57e9c8b9adb0817669899f6747905843d33b8a1f3"
     },
     {
-      "path": "tools/car-test/HoverContactReplayTest.java",
+      "path": "tests/HoverContactReplayTest.java",
       "bytes": 5182,
       "sha256": "658c9a46d5f7e2a3ffa0ae1f3714f117d4757d3ab213c551275a6fec66c3f4e2"
     },
     {
-      "path": "tools/car-test/InputPcmTest.java",
+      "path": "tests/InputPcmTest.java",
       "bytes": 5576,
       "sha256": "76752d85b0fa14940b6a178635f495d127cc20b16fe9cb7c463d261290c5671c"
     },
     {
-      "path": "tools/car-test/NavigationProfileTest.java",
+      "path": "tests/NavigationProfileTest.java",
       "bytes": 3574,
       "sha256": "7c9ceef99d376d2f876333b18e611f064382c382460bfca627b11d837651ede3"
     },
     {
-      "path": "tools/car-test/Test-CarTestOffline.ps1",
-      "bytes": 20585,
-      "sha256": "c3129533a46c8a61d79931bbf2cbfa0af441d96b7b20965a6f1801f6d82c6b80"
+      "path": "tests/README.md",
+      "bytes": 3095,
+      "sha256": "383c25702e47177586fca24518477ca61ae6e84ee42191751eef5c6fdde0e38d"
     },
     {
-      "path": "tools/car-test/Test-PublicInputPcm.ps1",
-      "bytes": 1110,
-      "sha256": "437733684d0dbbf6946be39359021dbfa18ef92e4be2e09529e4934cf0fb4c84"
-    },
-    {
-      "path": "tools/car-test/Test-PublicReceiverChanges.ps1",
-      "bytes": 2713,
-      "sha256": "d323e7a5c0bc0930897cbbd05f00617566a6d09746ef6af320d147375f45f4ca"
-    },
-    {
-      "path": "tools/car-test/Test-VideoGeometry.ps1",
-      "bytes": 1059,
-      "sha256": "ed950b143a81de999c06ac3aa289cc1db5a5ee17d200061882fdf926278a98d1"
-    },
-    {
-      "path": "tools/car-test/VideoGeometryTest.java",
+      "path": "tests/VideoGeometryTest.java",
       "bytes": 4713,
       "sha256": "dd61fd4454e3466656b878d0a758209d4c9b63f6c60015d0e32b685e49025d2f"
     },
     {
-      "path": "tools/car-test/fixtures/api22-service-response.json",
-      "bytes": 1887,
-      "sha256": "735396db54f11155462e6d98d6fab7ab1e85a267d80cec7d37b7f927c906bc8a"
+      "path": "tests/cmd/manifest/main.go",
+      "bytes": 3159,
+      "sha256": "3f74e6768ed78f670fb23ee08362b59988da78fd027197fde22aa994af7f0603"
     },
     {
-      "path": "tools/evening/Invoke-RdxEveningStage.ps1",
-      "bytes": 22169,
-      "sha256": "83ff90b862b9cfe050134e6886663e8ab03e9f919e0a38b99c4951134f7fe0b8"
+      "path": "tests/go.mod",
+      "bytes": 79,
+      "sha256": "d12be85c34040cc97ab8ac07077ea499edeea8d1b3fe58ca451000ca765c9a7f"
     },
     {
-      "path": "tools/evening/Test-RdxEveningRehearsal.ps1",
-      "bytes": 17137,
-      "sha256": "1b245a8dd0f520f4517b4ba8706a965a73a0521785a8f30f1f69bd74bc9b6b81"
-    },
-    {
-      "path": "tools/m5/Get-M5ArmTimingReport.ps1",
-      "bytes": 6257,
-      "sha256": "6747d2743ebe977ac8498156fc38c11d1b68186abda8ebd096ebb86c38260016"
-    },
-    {
-      "path": "tools/m5/Get-M5FutureEvidence.ps1",
-      "bytes": 346,
-      "sha256": "96d7d41cc94bd66024aab0b68ddd3b35b2e2d26863cf3156934a22bba09c877f"
-    },
-    {
-      "path": "tools/m5/Get-M5JournalVerdict.ps1",
-      "bytes": 1865,
-      "sha256": "1cae8a74c65b339e1fe316b84c7776023f2d6d86f7ac6fad1de86844893d43e6"
-    },
-    {
-      "path": "tools/m5/Invoke-M5FutureSession.ps1",
-      "bytes": 22247,
-      "sha256": "ee4e26a3139c20398d8bd25fcd38429aafcd516fe0f5843dc71d4617cf153e49"
-    },
-    {
-      "path": "tools/m5/M5ArmReadiness.ps1",
-      "bytes": 8775,
-      "sha256": "4f3e85c88fce2fa30ec4da974a3e37ef27a72ce8e884bb03f479cc8bf6b3c0e5"
-    },
-    {
-      "path": "tools/m5/M5JournalBoundaryProbe.java",
-      "bytes": 912,
-      "sha256": "8480e60394cc3dede3296c211225ee982dabec0fdc61848d4c664e5a9eb0e224"
-    },
-    {
-      "path": "tools/m5/Measure-M5ReadinessHostPath.ps1",
-      "bytes": 15690,
-      "sha256": "8a6cca51e5492fd31c45e65d5c3c8e901bbf6a2669c390565d4ad62bca0f04cf"
-    },
-    {
-      "path": "tools/m5/Remove-M5FutureTest.ps1",
-      "bytes": 529,
-      "sha256": "737e7d20fdf08d1d71e9f6cd81f8d7c3b282ae547ce8f68a7b64e0e59b00d558"
-    },
-    {
-      "path": "tools/m5/Test-M5ArmReadinessOffline.ps1",
-      "bytes": 14654,
-      "sha256": "8009acdd7669dabbfa853cec04128f20e859cddd86e1cc1dc92f3bf4297bdec4"
-    },
-    {
-      "path": "tools/m5/Test-M5FrozenPreflight.ps1",
-      "bytes": 1818,
-      "sha256": "5903aa55e18474412b60184bb23f994315a8a0316c285416b558b6816c3e7d32"
-    },
-    {
-      "path": "tools/m5/Test-M5SessionEndToEnd.ps1",
-      "bytes": 23579,
-      "sha256": "702f95be61d8e29e2503865fb46ac12d6faa82f684442da8d8cf4375c039ea30"
-    },
-    {
-      "path": "tools/m5/Test-M5TimingBoundaries.ps1",
-      "bytes": 8344,
-      "sha256": "85d79187bc8bcdff617be5926743524acd1cf2b7c5d8ba27b52663e1eade4e6e"
-    },
-    {
-      "path": "tools/m5/m5-arm-readiness.schema.json",
-      "bytes": 1477,
-      "sha256": "93f2e18f8a81fc5ddad9637382ef89cbc6b0b22fdec347f2e414155e84da4946"
-    },
-    {
-      "path": "tools/m6/Get-M6FutureEvidence.ps1",
-      "bytes": 339,
-      "sha256": "eb428e888e0a3b533802bafc81f662884379153e130e8c1570cca2016acd7ed2"
-    },
-    {
-      "path": "tools/m6/Invoke-M6FutureSession.ps1",
-      "bytes": 9884,
-      "sha256": "2e280ba45bc63ac412504fbf6e0eac8a56697b61427817c4706f5e5536048579"
-    },
-    {
-      "path": "tools/m6/New-M5ReviewedProof.ps1",
-      "bytes": 3840,
-      "sha256": "0a6292bad8f6d5700ce4369874857c8c741f442a0d0a811c4ea2ae7e2717e52a"
-    },
-    {
-      "path": "tools/m6/Remove-M6FutureTest.ps1",
-      "bytes": 340,
-      "sha256": "609805cfb04e698244b446d46edd3f0e8e13394c0cc4d116d15104d17efff0ee"
-    },
-    {
-      "path": "tools/m6/Test-M6Evidence.ps1",
-      "bytes": 975,
-      "sha256": "aa8de1f5cc5a31e92704af42bd728df15164c33cc450c7b46bc1c4a3257be8d3"
-    },
-    {
-      "path": "tools/m6/Test-M6FrozenPreflight.ps1",
-      "bytes": 1589,
-      "sha256": "01cbfc3773ec826480a16254acfc301a8a2c1245271fa5358705e1cd8bb85402"
-    },
-    {
-      "path": "tools/m6/Test-M6StaticPolicy.ps1",
-      "bytes": 5858,
-      "sha256": "ab58b4381cea5082dc6096807a6b30bfa76b6da3f5da03a9fbbea88be51bdc1a"
+      "path": "tests/host_test.go",
+      "bytes": 3090,
+      "sha256": "9258ac738264665f208ea0920dbfc5e179bdce2a250e1a083caf3ff574b5f662"
     }
   ]
 }

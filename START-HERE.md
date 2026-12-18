@@ -1,39 +1,42 @@
 # Start here
 
-Read the [project overview](README.md) for the research background. To build the Go installer on Windows, Linux or NixOS, start with the [installer guide](installer/README.md).
+[Home](README.md) · [Installer guide](installer/README.md) · [Receiver tests](tests/README.md) · [Research archive](docs/ARCHIVE.md)
 
-This page is the map of everything else.
+## Choose a starting point
 
-## If you just want to understand the project
+- **Try the installer.** Start with [Windows](installer/README.md#windows-x64), [Linux](installer/README.md#linux-x86-64) or [NixOS](installer/README.md#nixos). Select **Diagnostics** to check the distributed APK entirely on your computer.
+- **Test the Java receiver.** Run the [offline host tests](tests/README.md) with Go and JDK 17. These exercise input, audio, geometry and policy logic without a phone or car.
+- **Build the public diagnostic app.** Follow the [diagnostic guide](diagnostic-app/README.md). Building an APK uses a local signing identity. Keep its password out of command arguments and Git.
+- **Understand a vehicle result.** Read [compatibility](docs/COMPATIBILITY.md) and the [development log](docs/DEVELOPMENT-LOG.md). The [porting notes](docs/PORTING.md) describe how to evaluate another head unit.
 
-- **[README.md](README.md)** — what Hackura does, in plain language, with its full list of capabilities.
-- **[What works today](CURRENT-FINDINGS.md)** — the features that have actually been car-tested, each with its limits.
-- **[Latest build and test plan](LATEST-TEST-PLAN.md)** — the current build and the open questions.
+A checkout contains the receiver's public source only. The Go installer can use an existing signed receiver APK or a separately prepared local project. It does not retrieve proprietary inputs from a car. The diagnostic app and receiver have separate package IDs and signing identities.
 
-## If you're a developer or researcher
+## Check your changes locally
 
-This repository is a **sanitized research snapshot** — source, findings, and the reasoning behind each change. The Go installer in this fork can use a prepared local project. The working receiver, vendor libraries and protocol credentials remain private.
+Run the following in order, starting at the repository root. Both directories are independent Go modules. The receiver suites need JDK 17 on `PATH` or a valid `JAVA_HOME`.
 
-- **[Using this on another car](PORTING.md)** — an honest rundown of what adapting it involves.
-- **The receiver source** — `analysis/parallel-aa-receiver/usb-helper/source/` (effective sources, override shared files by name) and `analysis/parallel-aa-receiver/src/` (shared).
-- **[PUBLIC-MANIFEST.json](PUBLIC-MANIFEST.json)** — SHA-256 of every published file.
-
-Portable host tests (JDK 17, no car needed):
-
-```powershell
-./tools/car-test/Test-PublicInputPcm.ps1
-./tools/car-test/Test-PublicReceiverChanges.ps1
+```text
+cd installer
+go vet ./...
+go test -count=1 ./...
+go run . verify --target diagnostic
+cd ../tests
+go vet ./...
+go test -count=1 -v ./...
 ```
 
-## Run the installer or diagnostic app
+The installer tests use simulated devices. To test APK compilation with disposable keys, see [Android integration tests](installer/README.md#troubleshooting-and-tests). For the standalone Nix package, run `nix-build` in `installer/`. To validate the development shell without entering it, run `nix-instantiate shell.nix` there.
 
-- **[Go installer](installer/README.md)** — use the same installer through a local GUI or CLI. Verify the distributed diagnostic APK without connecting a car.
+## Update the public inventory
 
-- **[Diagnostic app](diagnostic-app/README.md)** — a small, separate, credential-free Android app you can build, sign with your own key, and install. It only reports a screen's display geometry, raw input, and a short test tone. It is **not** an Android Auto receiver and does not connect to a phone — it's a way to read what a given head unit does. Build it with your own signing identity and keep your password and key out of chat, logs, and Git.
+[PUBLIC-MANIFEST.json](PUBLIC-MANIFEST.json) lists the path, byte count and SHA-256 of every tracked file except the inventory itself. The [manifest command](tests/cmd/manifest/main.go) reads the Git index so local line endings, untracked build outputs and private working directories do not change the recorded hashes.
 
-## Ground rules if you experiment on your own car
+1. Stage only reviewed public files. Inspect `git diff --cached --stat` and check for private material. The inventory records what is staged and cannot determine whether a file is safe to share.
+2. From `tests/` run `go run ./cmd/manifest -write`.
+3. Review and stage `../PUBLIC-MANIFEST.json`. Run `go run ./cmd/manifest` from `tests/` to check it. Repeat after any change to the staged contents.
 
-- The installer handles only Hackura and the public diagnostic. Serial numbers in older research scripts are placeholders.
-- Don't weaken a car's identity or safety checks to make a script run on a different vehicle.
-- Don't run ADB, install apps, or change car/phone settings until you understand the exact step. Plan parked, bounded tests, collect logs, and confirm the car is back to normal before you finish.
-- Never reuse someone else's private keys or credentials.
+## Before using a vehicle
+
+Obtain the owner's permission, park, maintain stable power and check the USB connection. Verify the target and the APK's trusted origin. Stop if the installer reports a mismatch or the platform refuses a request. Restore the previous USB mode after disconnecting. Keep raw logs local and redact identifiers before sharing a report.
+
+For old scripts and paths, use the [archive guide](docs/ARCHIVE.md).

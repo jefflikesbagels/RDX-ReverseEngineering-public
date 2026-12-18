@@ -26,11 +26,18 @@ Back/Exit closes normally. The activity also finishes after 120 seconds. Tone pl
 
 Compile/sign/archive checks passed on the build host. **Hardware behavior has not been tested.** No compatibility claim is made for another car's launcher, focus manager or display/input stack.
 
-## Build your own APK with Go on Windows or Linux
+## Build with Go on Windows, Linux or NixOS
 
-See the [Go installer guide](../installer/README.md#build-a-signed-android-app). Use the Diagnostics target for this app. The Go command runs the Java and Android tools directly and uses the same local signing identity as the PowerShell script below.
+Follow the [installer setup and signing guide](../installer/README.md#build-a-signed-android-app). With JDK 17, the Android SDK and the signing environment variable set, run from the repository root.
 
-## Build your own APK (Windows, PowerShell 7)
+```text
+cd installer
+go run . build --target diagnostic
+```
+
+The Go builder runs the Java and Android tools directly. It writes the APK and `build.json` under a new `build/` folder at the repository root. It shares the diagnostic signing identity with the Windows fallback below. Build and verification do not use a vehicle.
+
+## Optional Windows fallback with PowerShell 7
 
 Install JDK 17 and Android SDK platform/build tools from their normal sources. The build does not download dependencies or invoke ADB. Defaults are platform `android-33`, build tools `32.0.0`; pass the matching parameters for installed versions.
 
