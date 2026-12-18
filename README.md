@@ -6,6 +6,8 @@ Hackura is an experimental Android Auto receiver for select Acura widescreen hea
 
 The receiver runs as a separate Android app. Earlier builds demonstrated wired and wireless projection and an optional cursor that follows your finger on the touchpad. Occasional wireless freezes remain under investigation.
 
+**Apple CarPlay is currently out of scope.** Factory CarPlay already shows useful information on the RDX’s side screen, so we’re focusing on full-screen Android Auto.
+
 ## Downloads
 
 **[Hackura v0.3.0 prerelease](https://github.com/jefflikesbagels/RDX-ReverseEngineering-public/releases/tag/v0.3.0)** · Choose the desktop wizard for your x86-64 computer. It runs in its own window and includes **Head Unit Diagnostics** for display, input and sound checks.
