@@ -32,3 +32,14 @@ photos/
 
 # The sole reviewed, credential-free public diagnostic binary.
 !downloads/headunit-diagnostics-0.1.0.apk
+
+# The Go package is source. Keep local installer outputs and tester projects private.
+!installer/internal/build/
+/installer/hackura
+/installer/installer
+/installer/result*
+owner-key/
+app-source/
+prereqs/
+**/installer/app/
+*.pass

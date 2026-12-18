@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hackura Installer</title>
+<link rel="stylesheet" href="/style.css">
+<script defer src="/app.js"></script>
+</head>
+<body>
+<header>
+  <div class="wrap top">
+    <div class="brand">
+      <svg viewBox="0 0 36 36" width="36" height="36" aria-hidden="true"><rect width="36" height="36" rx="10" fill="#112e37"/><path d="M6 27 12 9h5l-2.25 6.8h7L24 9h5l-6 18h-5l2.25-6.8h-7L11 27Z" fill="#72eac1"/></svg>
+      Hackura <span>Installer</span>
+    </div>
+    <nav aria-label="Workspace">
+       <button id="installTab" aria-pressed="true">Install</button>
+       <button id="manageTab" aria-pressed="false">Manage</button>
+    </nav>
+    <button class="plain" id="help">Quick guide</button>
+    <button class="exit" id="quit">Quit</button>
+  </div>
+</header>
+<main class="wrap">
+  <div class="intro">
+    <div><h1 id="title">Install Hackura</h1><p id="subtitle">Use a trusted local build for your own head unit.</p></div>
+    <div class="switch" role="group" aria-label="Application">
+      <button id="hackura" aria-pressed="true">Hackura</button>
+      <button id="diagnostic" aria-pressed="false">Diagnostics</button>
+    </div>
+  </div>
+  <div class="grid">
+  <section class="panel" id="installPanel" aria-label="Installation steps">
+    <div class="step">
+      <span class="number" id="n1">1</span>
+      <div><div class="row"><h2>Local setup</h2><button class="plain" data-run="doctor">Refresh</button></div>
+        <div id="tools"><span id="java">JDK 17</span><span id="sdk">SDK 33</span><span id="adb">ADB</span></div>
+        <label for="root">Project folder</label>
+        <input id="root" type="text" spellcheck="false" autocomplete="off">
+        <div class="row" id="setupLine" hidden><small>Missing tools? On NixOS, enter nix-shell.</small><button data-run="setup">Set up tools</button></div>
+      </div>
+    </div>
+    <div class="step">
+      <span class="number" id="n2">2</span>
+      <div class="row">
+        <div><h2>Check compatibility</h2><p>Park, select ADB mode and connect the USB cable.</p></div>
+        <button data-run="compat">Check unit</button>
+      </div>
+    </div>
+    <div class="step">
+      <span class="number" id="n3">3</span>
+      <div>
+        <div class="row"><h2>Application package</h2><button class="plain" data-run="build">Build from source</button></div>
+        <label for="apk">Signed APK path</label>
+        <div class="row field"><input id="apk" spellcheck="false" autocomplete="off"><button data-run="verify">Verify</button></div>
+        <p id="pkgHint">Select your signed APK or use a prepared project.</p>
+      </div>
+    </div>
+    <div class="bottom row">
+      <button class="plain" data-run="auto" title="Check the head unit and build a new APK before review">Build &amp; install</button>
+      <button class="primary" data-run="install">Review install <span aria-hidden="true">→</span></button>
+    </div>
+  </section>
+  <section id="managePanel" class="panel" hidden aria-label="Management actions">
+    <div class="section row"><div><h2>Head unit</h2><p>Read the current connection and package status.</p></div><button data-run="check">Check unit</button></div>
+    <div class="section" id="phoneSection">
+      <div class="row"><div><h2>Phone &amp; devices</h2><p>List saved phones and edit their nicknames.</p></div><button data-run="devices">Load phones</button></div>
+      <div id="renameLine" hidden><label for="phone">Saved phone</label><select id="phone"></select>
+        <label for="name">New nickname</label>
+        <div class="row field"><input id="name" maxlength="30" autocomplete="off"><button data-run="rename">Rename</button></div>
+      </div>
+    </div>
+    <div id="logsSection" class="section row"><div><h2>App logs</h2><p>Save a private copy under the project folder.</p></div><button data-run="logs">Copy logs</button></div>
+    <div class="section row"><div><h2 id="removeTitle">Remove Hackura</h2><p id="removeHelp">Turn wireless projection off and restore settings before removing the app and its data.</p></div><button class="danger" data-run="uninstall">Uninstall</button></div>
+  </section>
+  <aside>
+    <div class="unit">
+      <div class="row"><span class="kicker">HEAD UNIT</span><span id="status">Not checked</span></div>
+      <svg class="dash" viewBox="0 0 340 115" fill="none" aria-hidden="true">
+        <defs>
+          <linearGradient id="frame" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#35606b"/><stop offset="1" stop-color="#122f38"/></linearGradient>
+          <linearGradient id="road"><stop stop-color="#699eaa" stop-opacity="0"/><stop offset=".5" stop-color="#c5f8e9"/><stop offset="1" stop-color="#699eaa" stop-opacity="0"/></linearGradient>
+          <pattern id="grid" width="14" height="14" patternUnits="userSpaceOnUse"><path d="M14 0H0V14" stroke="#81d1ca" stroke-opacity=".12"/></pattern>
+        </defs>
+        <path d="M0 94 32 77H308L340 94M0 105 35 86H305L340 105" stroke="url(#road)"/>
+        <path d="M37 80 51 23Q53 15 62 15H278Q287 15 289 23L303 80Q304 85 297 85H43Q36 85 37 80Z" fill="url(#frame)" stroke="#82a6b0"/>
+        <rect x="58" y="24" width="224" height="52" rx="5" fill="#0c202b" stroke="#5a8794"/>
+        <rect x="61" y="26" width="218" height="48" fill="url(#grid)"/>
+        <path d="M62 60 90 49 103 27M97 74 120 59 136 65 168 42 191 47 209 32 241 29M119 27 128 48 152 53 160 74M202 74 194 57 226 40 251 48 267 74M266 26 246 61 230 74" stroke="#365868" stroke-width="2"/>
+        <path d="M87 74 109 52Q113 48 120 50L138 56Q142 58 148 53L172 34Q175 31 180 33L219 52 247 45" stroke="#72eac1" stroke-width="2.8" stroke-linejoin="round"/>
+        <circle cx="247" cy="45" r="6" stroke="#72eac1" fill="#1c4750" stroke-width="2"/>
+        <path d="m165 54 8-17 7 18-7-4Z" fill="white" stroke="#142e36" stroke-width="2" stroke-linejoin="round"/>
+        <path d="M52 93H288M64 99H276M76 105H264" stroke="url(#road)"/>
+      </svg>
+      <h2 id="model">Waiting for a check</h2>
+      <p id="detail">Only connect the head unit. Leave your phone unplugged.</p>
+    </div>
+    <section class="panel activity">
+      <div class="row"><h2>Session activity</h2><button class="plain" id="clear">Clear</button></div>
+      <div id="history" role="log" aria-live="polite" aria-label="Activity log"></div>
+    </section>
+  </aside>
+  </div>
+  <div id="feedback" role="status" hidden></div>
+  <footer><span><i></i> Local session</span><span id="version">Hackura Installer</span></footer>
+</main>
+<dialog id="prompt" aria-labelledby="confirmHeading">
+  <h2 id="confirmHeading">Review changes</h2>
+  <p id="message"></p><pre id="metadata" hidden></pre>
+  <a id="license" href="https://developer.android.com/studio#terms" target="_blank" rel="noreferrer" hidden>Review the Android SDK license</a>
+  <div class="actions"><button id="cancel">Cancel</button><button class="primary" id="confirm">Confirm</button></div>
+</dialog>
+<dialog id="guide" aria-labelledby="guideHeading">
+  <h2 id="guideHeading">Before you start</h2>
+  <p><strong>Hackura</strong> requires a trusted, locally prepared project or a signed APK. Pick its folder and paste the file path. The public repository includes only the separate <strong>Diagnostics</strong> app.</p>
+  <p>Set up tools on Wi-Fi. On NixOS, start this program inside the supplied nix-shell. Configure the signing password in the launch environment before building.</p>
+  <p>Park with stable power. Switch the data port to ADB mode, connect the laptop and authorize only your own computer. Stop on a profile mismatch.</p>
+  <p>After the operation, disconnect the laptop and restore the original USB mode. Android permission and startup settings are manual. Keep signed builds and logs private.</p>
+  <div class="actions"><button id="gotIt" class="primary">Got it</button></div>
+</dialog>
+</body>
+</html>

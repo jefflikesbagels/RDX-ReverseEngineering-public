@@ -1,6 +1,6 @@
 # Start here
 
-New to this repo? Read the **[README](README.md)** first — it explains what Hackura is, what it can and can't do, and that there is **no public installer yet** (the project is in compatibility testing).
+Read the [project overview](README.md) for the research background. To build the Go installer on Windows, Linux or NixOS, start with the [installer guide](installer/README.md).
 
 This page is the map of everything else.
 
@@ -12,7 +12,7 @@ This page is the map of everything else.
 
 ## If you're a developer or researcher
 
-This repository is a **sanitized research snapshot** — source, findings, and the reasoning behind each change. It is not a packaged app, and it does **not** contain the working receiver, any installer, vendor libraries, or protocol credentials.
+This repository is a **sanitized research snapshot** — source, findings, and the reasoning behind each change. The Go installer in this fork can use a prepared local project. The working receiver, vendor libraries and protocol credentials remain private.
 
 - **[Using this on another car](PORTING.md)** — an honest rundown of what adapting it involves.
 - **The receiver source** — `analysis/parallel-aa-receiver/usb-helper/source/` (effective sources, override shared files by name) and `analysis/parallel-aa-receiver/src/` (shared).
@@ -25,13 +25,15 @@ Portable host tests (JDK 17, no car needed):
 ./tools/car-test/Test-PublicReceiverChanges.ps1
 ```
 
-## The one thing you can actually run
+## Run the installer or diagnostic app
+
+- **[Go installer](installer/README.md)** — use the same installer through a local GUI or CLI. Verify the distributed diagnostic APK without connecting a car.
 
 - **[Diagnostic app](diagnostic-app/README.md)** — a small, separate, credential-free Android app you can build, sign with your own key, and install. It only reports a screen's display geometry, raw input, and a short test tone. It is **not** an Android Auto receiver and does not connect to a phone — it's a way to read what a given head unit does. Build it with your own signing identity and keep your password and key out of chat, logs, and Git.
 
 ## Ground rules if you experiment on your own car
 
-- Nothing here is a general installer. The published serial numbers are placeholders, not working settings.
+- The installer handles only Hackura and the public diagnostic. Serial numbers in older research scripts are placeholders.
 - Don't weaken a car's identity or safety checks to make a script run on a different vehicle.
 - Don't run ADB, install apps, or change car/phone settings until you understand the exact step. Plan parked, bounded tests, collect logs, and confirm the car is back to normal before you finish.
 - Never reuse someone else's private keys or credentials.
